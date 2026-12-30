@@ -63,7 +63,7 @@ const NEAR = days.reduce((a, b) => distance(b) < distance(a) ? b : a);
 const FAR = days.filter(d => d > NEAR).reduce((a, b) => distance(b) > distance(a) ? b : a);
 
 // video timeline
-const PER_MINUTE = 0.32;                                  // s of video per minute of signal travel
+const PER_MINUTE = 0.17;                                  // s of video per minute of signal travel
 const flight = ms => lightTime(ms) / 60 * PER_MINUTE;     // one way
 const parts = [];
 let total = 0;
@@ -71,17 +71,17 @@ function part(seconds, kind, from, to = from) {
   parts.push({ start: total, seconds, kind, from, to });
   total += seconds;
 }
-part(1.5, 'hold', START);
-part(4, 'travel', START, NEAR);
-part(0.8, 'hold', NEAR);
+part(0.5, 'hold', START);
+part(2.2, 'travel', START, NEAR);
+part(0.3, 'hold', NEAR);
 part(flight(NEAR), 'out', NEAR);
 part(flight(NEAR), 'back', NEAR);
-part(2, 'done', NEAR);
-part(8, 'travel', NEAR, FAR);
-part(0.8, 'hold', FAR);
+part(0.8, 'done', NEAR);
+part(4, 'travel', NEAR, FAR);
+part(0.3, 'hold', FAR);
 part(flight(FAR), 'out', FAR);
 part(flight(FAR), 'back', FAR);
-part(4, 'done', FAR);
+part(2, 'done', FAR);
 
 const SCALE = 292, CX = 640, CY = 545;
 const screen = ([x, y]) => [CX + x * SCALE, CY - y * SCALE];
@@ -220,6 +220,13 @@ window.draw = t => {
   panel(ms, now, u);
   graph(ms, ms);
   text('Bahnen maßstäblich, Sonne und Planeten vergrößert', 40, 1050, 20, '#6b7280');
+
+  // short fade so the video can run as a loop
+  const veil = 1 - clamp(Math.min(t, total - t) / 0.35);
+  if (veil > 0) {
+    ctx.fillStyle = `rgba(5,7,12,${veil})`;
+    ctx.fillRect(0, 0, 1920, 1080);
+  }
 };
 
 if (!navigator.webdriver) {
