@@ -56,11 +56,11 @@ function position(name, ms) {
 const distance = ms => Math.hypot(...position('earth', ms).map((v, i) => v - position('mars', ms)[i])) * AU;
 const lightTime = ms => distance(ms) / C;
 
-// closest and farthest day of the shown period
-const START = Date.UTC(2027, 0, 1), END = Date.UTC(2028, 5, 30);
+// closest and farthest day between 2027 and 2050 both fall into this window
+const START = Date.UTC(2034, 4, 1), END = Date.UTC(2035, 11, 31);
 const days = Array.from({ length: (END - START) / DAY + 1 }, (_, i) => START + i * DAY);
 const NEAR = days.reduce((a, b) => distance(b) < distance(a) ? b : a);
-const FAR = days.filter(d => d > NEAR).reduce((a, b) => distance(b) > distance(a) ? b : a);
+const FAR = days.reduce((a, b) => distance(b) > distance(a) ? b : a);
 
 // video timeline
 const PER_MINUTE = 0.17;                                  // s of video per minute of signal travel
@@ -72,16 +72,16 @@ function part(seconds, kind, from, to = from) {
   total += seconds;
 }
 part(0.5, 'hold', START);
-part(2.2, 'travel', START, NEAR);
-part(0.3, 'hold', NEAR);
-part(flight(NEAR), 'out', NEAR);
-part(flight(NEAR), 'back', NEAR);
-part(0.8, 'done', NEAR);
-part(4, 'travel', NEAR, FAR);
+part(2.2, 'travel', START, FAR);
 part(0.3, 'hold', FAR);
 part(flight(FAR), 'out', FAR);
 part(flight(FAR), 'back', FAR);
-part(2, 'done', FAR);
+part(0.8, 'done', FAR);
+part(4, 'travel', FAR, NEAR);
+part(0.3, 'hold', NEAR);
+part(flight(NEAR), 'out', NEAR);
+part(flight(NEAR), 'back', NEAR);
+part(2, 'done', NEAR);
 
 const SCALE = 292, CX = 640, CY = 545;
 const screen = ([x, y]) => [CX + x * SCALE, CY - y * SCALE];
@@ -164,6 +164,10 @@ function panel(ms, part, u) {
   text(date(ms), PX, 110, 46, '#fff', 'left', 300);
   text('Entfernung Erde–Mars', PX, 190, 24, '#8b919b');
   text(num(distance(ms) / 1e6) + ' Mio. km', PX, 250, 58, '#fff', 'left', 300);
+  // angle Sun-Earth-Mars: below a few degrees the Sun drowns the radio link
+  const e = position('earth', ms), toMars = position('mars', ms).map((v, i) => v - e[i]);
+  const elongation = Math.acos(-e.reduce((s, v, i) => s + v * toMars[i], 0) / Math.hypot(...e) / Math.hypot(...toMars));
+  if (elongation < rad(3)) text('Sonnenkonjunktion: Funk gestört', PX, 640, 26, '#ff8a75');
   text('Signallaufzeit in eine Richtung', PX, 320, 24, '#8b919b');
   text(num(lightTime(ms) / 60, 1) + ' min', PX, 380, 58, '#fff', 'left', 300);
 
@@ -180,7 +184,7 @@ function panel(ms, part, u) {
   text(clock(rows[0][2] + rows[1][2]), PR, 585, 30, '#fff', 'right', 600);
 }
 
-const GX = PX + 50, GY = 990, GH = 260, MAX = 24;        // min
+const GX = PX + 50, GY = 990, GH = 260, MAX = 26;        // min
 const gx = ms => GX + (ms - START) / (END - START) * (PR - GX);
 const gy = minutes => GY - minutes / MAX * GH;
 
@@ -190,8 +194,8 @@ function graph(now, shownUntil) {
     path([[GX, gy(m)], [PR, gy(m)]], '#242a35', 1);
     text(String(m), GX - 14, gy(m) + 7, 20, '#8b919b', 'right');
   }
-  for (const [y, m] of [[2027, 0], [2027, 6], [2028, 0], [2028, 6]]) {
-    const t = Math.min(Date.UTC(y, m, 1), END);
+  for (const [y, m] of [[2034, 4], [2034, 10], [2035, 4], [2035, 11]]) {
+    const t = m === 11 ? END : Date.UTC(y, m, 1);
     text(short(t), gx(t), GY + 34, 20, '#8b919b', t === START ? 'left' : t === END ? 'right' : 'center');
   }
   const curve = list => list.map(d => [gx(d), gy(lightTime(d) / 60)]);
