@@ -1,157 +1,231 @@
 <!doctype html>
 <meta charset="utf-8">
-<style>html,body{margin:0;background:#0b0e14}canvas{width:100vw;display:block}</style>
+<style>html,body{margin:0;background:#05070c}canvas{width:100vw;display:block}</style>
 <canvas width="1920" height="1080"></canvas>
 <script>
 const ctx = document.querySelector('canvas').getContext('2d');
 const img = src => Object.assign(new Image(), { src });
-const earth = img('earth.png'), mars = img('mars.png');
+const sprites = Object.fromEntries(['sun', 'mercury', 'venus', 'earth', 'mars'].map(n => [n, img(n + '.png')]));
 const FONT = '"Inter", "Noto Sans", "DejaVu Sans", sans-serif';
 
-const LIGHT = 750;                     // s, one way at 225 million km
-const SPEED = 0.04;                    // m/s
-const ROCK = 20;                       // m ahead of the start
-const HIT = ROCK / SPEED;              // 500 s
-const LEAD = 1.5, RUN = 16, TAIL = 3.5;
-const DURATION = LEAD + RUN + TAIL;    // s of video
+const AU = 149597870.7;      // km
+const C = 299792.458;        // km/s
+const DAY = 86400000;
 
-const clock = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const lerp = (a, b, u) => a + (b - a) * u;
+// JPL, Approximate Positions of the Planets, table 1 (1800 to 2050):
+// a [au], e, I, L, longitude of perihelion, longitude of node [deg], then the change per century
+const ELEMENTS = {
+  mercury: [[0.38709927, 0.20563593, 7.00497902, 252.25032350, 77.45779628, 48.33076593],
+            [0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081]],
+  venus:   [[0.72333566, 0.00677672, 3.39467605, 181.97909950, 131.60246718, 76.67984255],
+            [0.00000390, -0.00004107, -0.00078890, 58517.81538729, 0.00268329, -0.27769418]],
+  earth:   [[1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0.0],
+            [0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0.0]],
+  mars:    [[1.52371034, 0.09339410, 1.84969142, -4.55343205, -23.94362959, 49.55953891],
+            [0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343]],
+};
+
+const rad = d => d * Math.PI / 180;
+const centuries = ms => (ms - Date.UTC(2000, 0, 1, 12)) / DAY / 36525;
+
+function elements(name, ms) {
+  const [now, rate] = ELEMENTS[name];
+  return now.map((v, i) => v + rate[i] * centuries(ms));
+}
+
+// heliocentric ecliptic position for an eccentric anomaly
+function place([a, e, I, , peri, node], E) {
+  const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const w = rad(peri - node), O = rad(node), i = rad(I);
+  const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(i);
+  return [
+    (cw * cO - sw * sO * ci) * x + (-sw * cO - cw * sO * ci) * y,
+    (cw * sO + sw * cO * ci) * x + (-sw * sO + cw * cO * ci) * y,
+    sw * Math.sin(i) * x + cw * Math.sin(i) * y,
+  ];
+}
+
+function position(name, ms) {
+  const el = elements(name, ms), e = el[1];
+  const M = rad(((el[3] - el[4]) % 360 + 540) % 360 - 180);
+  let E = M;
+  for (let k = 0; k < 8; k++) E += (M - E + e * Math.sin(E)) / (1 - e * Math.cos(E));
+  return place(el, E);
+}
+
+const distance = ms => Math.hypot(...position('earth', ms).map((v, i) => v - position('mars', ms)[i])) * AU;
+const lightTime = ms => distance(ms) / C;
+
+// closest and farthest day of the shown period
+const START = Date.UTC(2027, 0, 1), END = Date.UTC(2028, 5, 30);
+const days = Array.from({ length: (END - START) / DAY + 1 }, (_, i) => START + i * DAY);
+const NEAR = days.reduce((a, b) => distance(b) < distance(a) ? b : a);
+const FAR = days.filter(d => d > NEAR).reduce((a, b) => distance(b) > distance(a) ? b : a);
+
+// video timeline
+const PER_MINUTE = 0.32;                                  // s of video per minute of signal travel
+const flight = ms => lightTime(ms) / 60 * PER_MINUTE;     // one way
+const parts = [];
+let total = 0;
+function part(seconds, kind, from, to = from) {
+  parts.push({ start: total, seconds, kind, from, to });
+  total += seconds;
+}
+part(1.5, 'hold', START);
+part(4, 'travel', START, NEAR);
+part(0.8, 'hold', NEAR);
+part(flight(NEAR), 'out', NEAR);
+part(flight(NEAR), 'back', NEAR);
+part(2, 'done', NEAR);
+part(8, 'travel', NEAR, FAR);
+part(0.8, 'hold', FAR);
+part(flight(FAR), 'out', FAR);
+part(flight(FAR), 'back', FAR);
+part(4, 'done', FAR);
+
+const SCALE = 292, CX = 640, CY = 545;
+const screen = ([x, y]) => [CX + x * SCALE, CY - y * SCALE];
 const clamp = u => Math.max(0, Math.min(1, u));
+const num = (v, digits = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const date = ms => new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const short = ms => new Date(ms).toLocaleDateString('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + ' min';
 
-function text(s, x, y, size, colour = '#e8eaed', align = 'center', weight = 400) {
+function text(s, x, y, size, colour = '#e8eaed', align = 'left', weight = 400) {
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.fillText(s, x, y);
 }
-function line(x1, y1, x2, y2, colour, width = 2, dash = []) {
+function path(points, colour, width = 2, dash = []) {
   ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash);
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.beginPath();
+  points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+  ctx.stroke();
   ctx.setLineDash([]);
 }
 function dot(x, y, r, colour) {
   ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
 }
 
-const stars = Array.from({ length: 260 }, (_, i) => {
+const stars = Array.from({ length: 420 }, (_, i) => {
   const r = k => (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1 + 1) % 1;
-  return [r(1) * 1920, r(2) * 640, r(3) * 1.3 + 0.3, r(4) * 0.5 + 0.15];
+  return [r(1) * 1920, r(2) * 1080, r(3) ** 3 * 1.5 + 0.3, r(4) * 0.45 + 0.1];
 });
 
-function signal(from, to, u, colour, label) {
-  if (u <= 0 || u >= 1) return;
-  const x = lerp(from, to, u), dir = Math.sign(to - from), y = 330;
-  const tail = x - dir * Math.min(220, Math.abs(x - from));
-  const g = ctx.createLinearGradient(tail, y, x, y);
+const COLOURS = { mercury: '#4b4f57', venus: '#6e6248', earth: '#3f78c4', mars: '#b8603f' };
+const SIZES = { mercury: 26, venus: 40, earth: 54, mars: 44 };
+const NAMES = { mercury: 'Merkur', venus: 'Venus', earth: 'Erde', mars: 'Mars' };
+
+function system(ms) {
+  for (const name in ELEMENTS) {
+    const el = elements(name, ms);
+    path(Array.from({ length: 241 }, (_, i) => screen(place(el, i / 240 * 2 * Math.PI))), COLOURS[name], 1.6);
+  }
+  const glow = ctx.createRadialGradient(CX, CY, 20, CX, CY, 110);
+  glow.addColorStop(0, 'rgba(255,200,90,0.75)');
+  glow.addColorStop(1, 'rgba(255,160,40,0)');
+  dot(CX, CY, 110, glow);
+  ctx.drawImage(sprites.sun, CX - 34, CY - 34, 68, 68);
+  text('Sonne', CX, CY + 62, 22, '#d9c08a', 'center');
+
+  for (const name in ELEMENTS) {
+    const [x, y] = screen(position(name, ms)), d = SIZES[name];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(CY - y, CX - x));      // lit side faces the Sun
+    ctx.drawImage(sprites[name], -d / 2, -d / 2, d, d);
+    ctx.restore();
+    const out = Math.hypot(x - CX, y - CY), ux = (x - CX) / out, uy = (y - CY) / out;
+    const big = name === 'earth' || name === 'mars';
+    // Earth's label sits beside the planet, so the line to Mars does not cross it
+    const [lx, ly] = name === 'earth' ? [-uy, ux] : [ux, uy];
+    text(NAMES[name], x + lx * (d / 2 + 36), y + ly * (d / 2 + 26) + 9, big ? 28 : 20, big ? '#fff' : '#8b919b', 'center');
+  }
+}
+
+function signal(part, u) {
+  const e = screen(position('earth', part.from)), m = screen(position('mars', part.from));
+  path([e, m], '#5a6272', 2, [6, 10]);
+  if (part.kind === 'done') return;
+  const [a, b] = part.kind === 'out' ? [e, m] : [m, e];
+  const colour = part.kind === 'out' ? '#ffc857' : '#6fd0ff';
+  const at = v => [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v];
+  const tail = at(Math.max(0, u - 0.18)), head = at(u);
+  const g = ctx.createLinearGradient(...tail, ...head);
   g.addColorStop(0, colour + '00'); g.addColorStop(1, colour);
-  line(tail, y, x, y, g, 6);
-  ctx.shadowColor = colour; ctx.shadowBlur = 24; dot(x, y, 10, colour); ctx.shadowBlur = 0;
-  text(label, x, y - 36, 30, colour);
+  path([tail, head], g, 7);
+  ctx.shadowColor = colour; ctx.shadowBlur = 22; dot(...head, 9, colour); ctx.shadowBlur = 0;
 }
 
-function rover(x, ground, turn) {
-  const wheel = wx => {
-    dot(wx, ground - 26, 26, '#2a2f37'); ctx.strokeStyle = '#9aa1ab'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(wx, ground - 26, 25, 0, 7); ctx.stroke();
-    for (let k = 0; k < 6; k++) {
-      const a = turn + k * Math.PI / 3;
-      line(wx, ground - 26, wx + 20 * Math.cos(a), ground - 26 + 20 * Math.sin(a), '#7b828d', 3);
-    }
-  };
-  line(x - 80, ground - 26, x - 28, ground - 72, '#aab0b9', 7);
-  line(x - 28, ground - 72, x, ground - 26, '#aab0b9', 7);
-  line(x - 28, ground - 72, x + 40, ground - 66, '#aab0b9', 7);
-  line(x + 40, ground - 66, x + 80, ground - 26, '#aab0b9', 7);
-  [x - 80, x, x + 80].forEach(wheel);
-  ctx.fillStyle = '#d9dce1'; ctx.fillRect(x - 88, ground - 118, 172, 44);
-  ctx.fillStyle = '#39455c'; ctx.fillRect(x - 96, ground - 128, 120, 10);
-  line(x + 52, ground - 118, x + 52, ground - 186, '#c9cdd4', 7);
-  ctx.fillStyle = '#d9dce1'; ctx.fillRect(x + 34, ground - 206, 46, 24);
-  dot(x + 72, ground - 194, 7, '#0b0e14');
-}
+const PX = 1290, PR = 1860;
 
-const X0 = 240, XR = 1560, GROUND = 800;
+function panel(ms, part, u) {
+  text(date(ms), PX, 110, 46, '#fff', 'left', 300);
+  text('Entfernung Erde–Mars', PX, 190, 24, '#8b919b');
+  text(num(distance(ms) / 1e6) + ' Mio. km', PX, 250, 58, '#fff', 'left', 300);
+  text('Signallaufzeit in eine Richtung', PX, 320, 24, '#8b919b');
+  text(num(lightTime(ms) / 60, 1) + ' min', PX, 380, 58, '#fff', 'left', 300);
 
-function surface(s) {
-  const g = ctx.createLinearGradient(0, GROUND, 0, 900);
-  g.addColorStop(0, '#7a4630'); g.addColorStop(1, '#0b0e14');
-  ctx.fillStyle = g; ctx.fillRect(0, GROUND, 1920, 100);
-  line(0, GROUND, 1920, GROUND, '#c77a50', 3);
-
-  // rover nose reaches the rock exactly after 20 m
-  const nose = 110, u = clamp(s / HIT), x = lerp(X0, XR - nose, u);
-  ctx.fillStyle = '#8b5a45';
-  ctx.beginPath();
-  [[0, 0], [8, -62], [44, -112], [100, -96], [140, -48], [158, 0]].forEach(([dx, dy], i) =>
-    ctx[i ? 'lineTo' : 'moveTo'](XR + dx, GROUND + dy));
-  ctx.fill();
-  rover(x, GROUND, u * 40);
-
-  for (let m = 0; m <= ROCK; m += 5) {
-    const tx = lerp(X0 + nose, XR, m / ROCK);
-    line(tx, GROUND + 8, tx, GROUND + 20, '#e8c3ad', 2);
-    text(m + ' m', tx, GROUND + 50, 24, '#e8c3ad');
-  }
-  if (s >= HIT) {
-    ctx.strokeStyle = '#ff5d52'; ctx.lineWidth = 5;
-    const age = clamp((s - HIT) / 90);
-    for (let k = -2; k <= 2; k++) {
-      const a = -Math.PI / 2 - 0.6 + k * 0.42;
-      line(XR + 60 + Math.cos(a) * 34, GROUND - 110 + Math.sin(a) * 34,
-           XR + 60 + Math.cos(a) * (50 + 22 * age), GROUND - 110 + Math.sin(a) * (50 + 22 * age), '#ff5d52', 5);
-    }
-  }
-}
-
-function timeline(s) {
-  const a = 240, b = 1680, y = 975, at = v => lerp(a, b, v / (2 * LIGHT));
-  line(a, y, b, y, '#3a404b', 4);
-  line(a, y, at(s), y, '#e8eaed', 4);
-  [[HIT, 'Rover erreicht den Felsen', '#ff5d52'],
-   [LIGHT, 'Bild kommt auf der Erde an', '#6fb6ff'],
-   [2 * LIGHT, '„Stopp“ kommt am Mars an', '#ffc857']].forEach(([v, label, colour], i) => {
-    const on = s >= v, x = at(v);
-    // the first two labels sit close together, so they grow away from each other
-    const align = i === 1 ? 'left' : 'right', edge = x + [24, -24, 10][i];
-    dot(x, y, 10, on ? colour : '#3a404b');
-    if (!on) return;
-    text(clock(v) + ' min', edge, y - 28, 30, colour, align, 600);
-    text(label, edge, y + 48, 26, '#c3c8d0', align);
+  if (!['out', 'back', 'done'].includes(part.kind)) return;
+  const one = lightTime(ms);
+  const rows = [['Erde → Mars', '#ffc857', part.kind === 'out' ? u * one : one],
+                ['Mars → Erde', '#6fd0ff', part.kind === 'out' ? 0 : part.kind === 'back' ? u * one : one]];
+  rows.forEach(([label, colour, s], i) => {
+    text(label, PX, 465 + i * 50, 30, colour);
+    text(clock(s), PR, 465 + i * 50, 30, colour, 'right');
   });
-  dot(at(s), y, 7, '#fff');
+  path([[PX, 540], [PR, 540]], '#3a404b', 2);
+  text('Hin und zurück', PX, 585, 30, '#fff');
+  text(clock(rows[0][2] + rows[1][2]), PR, 585, 30, '#fff', 'right', 600);
 }
 
-window.DURATION = DURATION;
-window.ready = Promise.all([earth.decode(), mars.decode(), document.fonts.ready]);
+const GX = PX + 50, GY = 990, GH = 260, MAX = 24;        // min
+const gx = ms => GX + (ms - START) / (END - START) * (PR - GX);
+const gy = minutes => GY - minutes / MAX * GH;
+
+function graph(now, shownUntil) {
+  text('Signallaufzeit in Minuten', PX, GY - GH - 30, 24, '#8b919b');
+  for (let m = 0; m <= 20; m += 5) {
+    path([[GX, gy(m)], [PR, gy(m)]], '#242a35', 1);
+    text(String(m), GX - 14, gy(m) + 7, 20, '#8b919b', 'right');
+  }
+  for (const [y, m] of [[2027, 0], [2027, 6], [2028, 0], [2028, 6]]) {
+    const t = Math.min(Date.UTC(y, m, 1), END);
+    text(short(t), gx(t), GY + 34, 20, '#8b919b', t === START ? 'left' : t === END ? 'right' : 'center');
+  }
+  const curve = list => list.map(d => [gx(d), gy(lightTime(d) / 60)]);
+  path(curve(days), '#39414f', 2);
+  path(curve(days.filter(d => d <= shownUntil)), '#e8eaed', 3);
+  for (const d of [NEAR, FAR]) if (shownUntil >= d) {
+    dot(gx(d), gy(lightTime(d) / 60), 6, '#fff');
+    text(num(lightTime(d) / 60, 1) + ' min', gx(d), gy(lightTime(d) / 60) - 16, 22, '#fff', 'center', 600);
+  }
+  dot(gx(now), gy(lightTime(now) / 60), 8, '#ffc857');
+}
+
+window.DURATION = total;
+window.marks = parts.map(p => [p.kind, +p.start.toFixed(2), date(p.to)]);
+window.ready = Promise.all([...Object.values(sprites).map(i => i.decode()), document.fonts.ready]);
 window.draw = t => {
-  const s = clamp((t - LEAD) / RUN) * 2 * LIGHT;
-  ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, 1920, 1080);
+  const now = parts.findLast(p => p.start <= t) ?? parts[0];
+  const u = clamp((t - now.start) / now.seconds);
+  const ease = u * u * (3 - 2 * u);
+  const ms = now.from + (now.to - now.from) * ease;
+
+  ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, 1920, 1080);
   stars.forEach(([x, y, r, a]) => dot(x, y, r, `rgba(220,230,255,${a})`));
-
-  line(420, 330, 1590, 330, '#4a5260', 2, [6, 12]);
-  text('225 Mio. km', 1005, 390, 30, '#9aa3af');
-  ctx.drawImage(earth, 110, 180, 300, 300);
-  ctx.drawImage(mars, 1600, 225, 210, 210);
-  text('Erde', 260, 530, 36);
-  text('Mars', 1705, 490, 36);
-
-  ctx.font = `300 96px ${FONT}`;
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
-  ctx.fillText(clock(s), 1110, 150);
-  text('min', 1135, 150, 36, '#9aa3af', 'left');
-
-  signal(1590, 420, s / LIGHT, '#6fb6ff', 'Kamerabild');
-  signal(420, 1590, (s - LIGHT) / LIGHT, '#ffc857', 'Befehl „Stopp“');
-  surface(s);
-  timeline(s);
-  text('Planeten nicht maßstäblich', 1890, 40, 20, '#6b7280', 'right');
+  system(ms);
+  if (now.kind === 'out' || now.kind === 'back' || now.kind === 'done') signal(now, u);
+  panel(ms, now, u);
+  graph(ms, ms);
+  text('Bahnen maßstäblich, Sonne und Planeten vergrößert', 40, 1050, 20, '#6b7280');
 };
 
 if (!navigator.webdriver) {
   window.ready.then(() => {
     const start = performance.now();
-    const loop = now => { draw(((now - start) / 1000) % DURATION); requestAnimationFrame(loop); };
+    const loop = now => { draw(((now - start) / 1000) % total); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
 }

@@ -187,3 +187,8 @@ Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden
 ## 7. Nicht verwenden
 
 - PDF-Kopien von Büchern ohne Erlaubnis des Verlags (in den Vault-Notizen verlinkt: ufpr.br, ustc.edu.cn)
+
+## Daten und Bilder der Vortragsanimationen
+
+- JPL Solar System Dynamics: Approximate Positions of the Planets (Bahnelemente 1800 bis 2050). https://ssd.jpl.nasa.gov/planets/approx_pos.html
+- NASA Earth Observatory: Blue Marble Next Generation, Januar 2004. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
