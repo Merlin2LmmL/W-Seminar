@@ -1,0 +1,38 @@
+// Renders an animation folder to an MP4: node render.mjs erde-mars [seconds ...]
+// With seconds given, only still images of those moments are written.
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+
+const [name, ...stills] = process.argv.slice(2);
+const dir = resolve(import.meta.dirname, name);
+const fps = 30;
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+page.on('pageerror', e => { console.error(e); process.exit(1); });
+await page.goto(`file://${dir}/szene.html`);
+await page.evaluate(() => window.ready);
+
+const frame = async t => Buffer.from((await page.evaluate(t => {
+  window.draw(t);
+  return document.querySelector('canvas').toDataURL('image/png');
+}, t)).split(',')[1], 'base64');
+
+if (stills.length) {
+  for (const t of stills) writeFileSync(`${dir}/still-${t}.png`, await frame(Number(t)));
+} else {
+  const duration = await page.evaluate(() => window.DURATION);
+  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${dir}/${name}.mp4`],
+    { stdio: ['pipe', 'inherit', 'inherit'] });
+  for (let i = 0; i < duration * fps; i++) {
+    if (!ffmpeg.stdin.write(await frame(i / fps))) await once(ffmpeg.stdin, 'drain');
+  }
+  ffmpeg.stdin.end();
+  const [code] = await once(ffmpeg, 'close');
+  if (code) process.exit(code);
+}
+await browser.close();
