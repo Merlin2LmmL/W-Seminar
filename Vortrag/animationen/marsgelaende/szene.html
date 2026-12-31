@@ -1,0 +1,556 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#05070c}canvas{width:100vw;display:block}</style>
+<canvas width="1920" height="1080"></canvas>
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const FONT = 'Lato, "Noto Sans", sans-serif';
+const BLACK = '#05070c', GREY = '#a3abb8', WHITE = '#ffffff', BLUE = '#6fa8e8', ORANGE = '#e8885c';
+
+const load = async (path, as) => (await fetch(path))[as]();
+const [data, land, car, floorBytes, heightBytes, stoneBytes, faceBytes] = await Promise.all([
+  load('daten.json', 'json'), load('gelaende/gelaende.json', 'json'), load('rover/fahrwerk.json', 'json'),
+  ...['boden', 'hoehe', 'steine', 'flaechen'].map(n => load(`gelaende/${n}.bin`, 'arrayBuffer')),
+]);
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const scans = data.messungen;
+
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const mix = (a, b, u) => a + (b - a) * u;
+const mixAll = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
+const ease = u => u * u * u * (u * (6 * u - 15) + 10);
+const ramp = (t, from, to) => clamp((t - from) / (to - from));
+const during = (t, from, to, fade = 0.25) => Math.min(ramp(t, from, from + fade), 1 - ramp(t, to - fade, to));
+const nearAngle = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// ---- drives: one row every 1/30 s ----
+const WIDTH = 27;
+const legs = data.fahrten.map(({ zeilen, werte }) => {
+  const v = new Float32Array(bytes(werte).buffer), row = i => v.subarray(i * WIDTH, (i + 1) * WIDTH);
+  return { n: zeilen, row, at(x) {
+    const i = Math.min(Math.floor(x), zeilen - 2), u = x - i, a = row(i), b = row(i + 1), m = k => mix(a[k], b[k], u);
+    const turn = new THREE.Quaternion(a[3], a[4], a[5], a[6]).slerp(new THREE.Quaternion(b[3], b[4], b[5], b[6]), u);
+    return { place: [m(0), m(1), m(2)], turn, travel: [7, 8, 9, 10, 11, 12].map(m), angle: [13, 14, 15, 16, 17, 18].map(m),
+      estimate: [m(19), m(20)], cov: [m(22), m(23), m(24)], wheels: [m(25), m(26)] };
+  } };
+});
+
+// ---- timeline ----
+const FASTER = [1, 2];                                    // first drive in real time, the others twice as fast
+const speed = i => FASTER[Math.min(i, FASTER.length - 1)];
+const marks = {};
+let total = 0;
+const phase = (name, seconds) => { marks[name] = { from: total, to: total + seconds }; total += seconds; };
+phase('start', 0.9);
+phase('scan0', 1.9);
+legs.forEach((leg, i) => { phase('drive' + (i + 1), (leg.n - 1) / data.takt / speed(i)); phase('scan' + (i + 1), i ? 1.45 : 1.9); });
+phase('zoomOut', 1.2);
+phase('compare', 3.4);
+phase('reset', 0.8);
+
+// ---- state at a time ----
+function state(t) {
+  let k = 0, driving = false, u = 0;
+  for (let i = 0; i <= legs.length; i++) {
+    const s = marks['scan' + i], d = marks['drive' + i];
+    if (d && t >= d.from) { k = i; driving = t < d.to; u = 0; }
+    if (t >= s.from) { k = i; driving = false; u = ramp(t, s.from, s.to); }
+  }
+  const at = !k ? 0 : driving ? ramp(t, marks['drive' + k].from, marks['drive' + k].to) * (legs[k - 1].n - 1) : legs[k - 1].n - 1;
+  const pose = legs[Math.max(0, k - 1)].at(k ? at : 0);
+  if (!driving) {
+    const s = scans[k], fix = ease(ramp(u, 0.45, 0.8));
+    pose.estimate = mixAll(s.vorher.slice(0, 2), s.nachher.slice(0, 2), fix);
+    pose.cov = mixAll(s.kovVorher, s.kovNachher, fix);
+  }
+  return { k, driving, measured: driving ? 0 : u, at, pose };
+}
+
+// 95 % ellipse: half axes and direction of the long one
+function ellipse([xx, xy, yy]) {
+  const mean = (xx + yy) / 2, d = Math.hypot((xx - yy) / 2, xy);
+  return { a: Math.sqrt(data.chi2 * (mean + d)), b: Math.sqrt(data.chi2 * Math.max(0, mean - d)), angle: Math.atan2(2 * xy, xx - yy) / 2 };
+}
+
+// ---- 3D scene ----
+const SCALE = 1.5;                                        // supersampling
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(SCALE);
+renderer.setSize(1920, 1080);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BLACK);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+const sun = new THREE.DirectionalLight('#fff0de', 3.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.radius = 2.5;
+sun.shadow.normalBias = 0.006;
+scene.add(sun, sun.target);
+const SUN = new THREE.Vector3(-6.4, 3.2, 5.2).normalize();
+
+// ---- terrain ----
+const N = land.n, RES = land.raster, HALF = (N - 1) * RES / 2;
+const floor = new Float32Array(floorBytes), relief = new Float32Array(heightBytes);
+const MIDDLE = [0, 1].map(a => { const v = land.weg.map(p => p[a]); return (Math.min(...v) + Math.max(...v)) / 2; });
+function height(x, y, field = relief) {
+  const u = clamp((x + HALF) / RES, 0, N - 1.001), v = clamp((y + HALF) / RES, 0, N - 1.001), j = Math.floor(u), i = Math.floor(v), a = u - j, b = v - i, k = i * N + j;
+  return (field[k] * (1 - a) + field[k + 1] * a) * (1 - b) + (field[k + N] * (1 - a) + field[k + N + 1] * a) * b;
+}
+// height for things drawn on the ground, so that small stones do not hide them
+function above(x, y) {
+  let h = -1e9;
+  for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) h = Math.max(h, height(x + a * 0.03, y + b * 0.03));
+  return h + 0.008;
+}
+
+// ground without its unevenness, for the ellipse
+function even(x, y) {
+  let sum = 0;
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) sum += height(x + a * 0.05, y + b * 0.05, floor);
+  return sum / 25;
+}
+
+const map = data.karte;
+const mapTexture = cells => {
+  const tex = new THREE.DataTexture(cells, map.n, map.n, THREE.RedFormat);
+  tex.unpackAlignment = 1;
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+};
+const maps = scans.map(s => mapTexture(bytes(s.karte)));
+const empty = mapTexture(new Uint8Array(map.n * map.n).fill(128));
+const shown = {
+  before: { value: null }, after: { value: null }, scan: { value: new THREE.Vector3() }, ring: { value: 0 },
+  origin: { value: new THREE.Vector2(map.x, map.y) }, size: { value: map.n }, cell: { value: data.zelle },
+  centre: { value: new THREE.Vector2(...MIDDLE) }, black: { value: new THREE.Color(BLACK) },
+};
+const colours = await new THREE.TextureLoader().loadAsync('gelaende/farbe.png');
+colours.colorSpace = THREE.SRGBColorSpace;
+colours.anisotropy = 8;
+const soil = new THREE.MeshStandardMaterial({ map: colours, roughness: 1, metalness: 0 });
+soil.onBeforeCompile = shader => {
+  Object.assign(shader.uniforms, shown);
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 at;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nat = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 at;
+    uniform sampler2D before, after;
+    uniform vec3 scan, black;
+    uniform vec2 origin, centre;
+    uniform float size, ring, cell;
+    float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float noise(vec3 p) {
+      vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    }
+    // grain below the 1 cm of the height data
+    float grain(vec3 p, float wide) { return noise(p * 70.0) * 0.5 * smoothstep(0.012, 0.004, wide) + noise(p * 190.0) * 0.3 * smoothstep(0.005, 0.0015, wide) + noise(p * 480.0) * 0.2 * smoothstep(0.002, 0.0006, wide); }
+    float lines(vec2 p, float width) {
+      vec2 w = fwidth(p), d = abs(fract(p - 0.5) - 0.5) / w;
+      return 1.0 - clamp(min(d.x, d.y) - width, 0.0, 1.0);
+    }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+    float wide = length(fwidth(at));
+    diffuseColor.rgb *= 0.82 + 0.36 * noise(at * 31.0) * smoothstep(0.03, 0.01, wide) + 0.18 * noise(at * 5.0) + 0.3 * (grain(at, wide) - 0.25);`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    {
+      float e = 0.0012, g = grain(at, wide);
+      vec3 slope = vec3(grain(at + vec3(e, 0, 0), wide) - g, grain(at + vec3(0, e, 0), wide) - g, grain(at + vec3(0, 0, e), wide) - g) / e;
+      slope = (viewMatrix * vec4(slope, 0.0)).xyz;
+      normal = normalize(normal - 0.0035 * (slope - dot(slope, normal) * normal));
+    }`)
+    .replace('#include <opaque_fragment>', `
+    {
+      vec2 grid = (at.xy - origin) / cell, uv = (floor(grid) + 0.5) / size;
+      float away = distance((floor(grid) + 0.5) * cell + origin, scan.xy);
+      float p = away < ring ? texture2D(after, uv).r : texture2D(before, uv).r;
+      float known = smoothstep(0.02, 0.16, abs(p - 0.502)), full = smoothstep(0.55, 0.85, p);
+      float fine = clamp(1.3 - 5.0 * fwidth(grid.x), 0.0, 1.0), grey = dot(outgoingLight, vec3(0.3, 0.6, 0.1));
+      vec3 lit = outgoingLight;
+      lit = mix(lit, grey * vec3(0.44, 0.60, 0.86) * 0.8 + vec3(0.006, 0.012, 0.022), known * 0.42);
+      lit += known * vec3(0.020, 0.030, 0.046) * lines(grid, 0.2) * fine;
+      lit = mix(lit, (0.45 + 1.6 * grey) * vec3(0.60, 0.76, 1.0), full * 0.6);
+      lit += vec3(0.05, 0.062, 0.08) * lines(at.xy, 0.4);
+      lit += vec3(0.30, 0.50, 0.80) * smoothstep(0.05, 0.0, abs(distance(at.xy, scan.xy) - ring)) * scan.z;
+      outgoingLight = mix(black, lit, smoothstep(5.6, 3.6, length((at.xy - centre) * vec2(0.9, 1.0))));
+    }
+    #include <opaque_fragment>`);
+};
+
+{
+  const g = new THREE.BufferGeometry(), p = new Float32Array(3 * N * N), nor = new Int8Array(4 * N * N), uv = new Float32Array(2 * N * N), index = new Uint32Array(6 * (N - 1) ** 2);
+  for (let i = 0, k = 0; i < N; i++) for (let j = 0; j < N; j++, k++) {
+    p[3 * k] = j * RES - HALF; p[3 * k + 1] = i * RES - HALF; p[3 * k + 2] = floor[k];
+    const dx = (floor[k + (j < N - 1)] - floor[k - (j > 0)]) / (2 * RES), dy = (floor[i < N - 1 ? k + N : k] - floor[i ? k - N : k]) / (2 * RES), l = 127 / Math.hypot(dx, dy, 1);
+    nor[4 * k] = -dx * l; nor[4 * k + 1] = -dy * l; nor[4 * k + 2] = l;
+    uv[2 * k] = (j + 0.5) / N; uv[2 * k + 1] = 1 - (i + 0.5) / N;
+  }
+  for (let i = 0, q = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) { const k = i * N + j; index.set([k, k + 1, k + N + 1, k, k + N + 1, k + N], q); q += 6; }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  const mesh = new THREE.Mesh(g, soil);
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// toCreasedNormals takes minutes for the rover's million triangles
+function crease(geometry, angle) {
+  const p = geometry.attributes.position.array, corners = p.length / 3, limit = Math.cos(angle);
+  const bits = new Int32Array(p.buffer, p.byteOffset, p.length);
+  const face = new Float32Array(p.length / 3), normals = new Float32Array(p.length);
+  const mask = 2 ** Math.ceil(Math.log2(corners)) - 1;
+  const head = new Int32Array(mask + 1).fill(-1), next = new Int32Array(corners), slot = new Int32Array(corners);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < corners; i++) {
+    if (i % 3 === 0) {
+      a.fromArray(p, 3 * i); b.fromArray(p, 3 * i + 3).sub(a); c.fromArray(p, 3 * i + 6).sub(a);
+      b.cross(c).normalize().toArray(face, i);
+    }
+    let h = Math.imul(bits[3 * i], 73856093) ^ Math.imul(bits[3 * i + 1], 19349663) ^ Math.imul(bits[3 * i + 2], 83492791);
+    h = (h ^ h >>> 15) & mask;
+    slot[i] = h; next[i] = head[h]; head[h] = i;
+  }
+  for (let i = 0; i < corners; i++) {
+    const f = i - i % 3;
+    a.set(0, 0, 0);
+    for (let j = head[slot[i]]; j >= 0; j = next[j]) {
+      if (bits[3 * j] !== bits[3 * i] || bits[3 * j + 1] !== bits[3 * i + 1] || bits[3 * j + 2] !== bits[3 * i + 2]) continue;
+      const g = j - j % 3;
+      if (face[f] * face[g] + face[f + 1] * face[g + 1] + face[f + 2] * face[g + 2] > limit) a.add(b.fromArray(face, g));
+    }
+    a.normalize().toArray(normals, 3 * i);
+  }
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return geometry;
+}
+
+{
+  const v = new Float32Array(stoneBytes), f = new Uint32Array(faceBytes), p = new Float32Array(3 * f.length), uv = new Float32Array(2 * f.length);
+  f.forEach((k, i) => { p.set(v.subarray(3 * k, 3 * k + 3), 3 * i); uv[2 * i] = (v[3 * k] + HALF) / RES / N; uv[2 * i + 1] = 1 - (v[3 * k + 1] + HALF) / RES / N; });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const mesh = new THREE.Mesh(crease(g, 0.55), soil);
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ---- rover ----
+const LOOK = {
+  black: ['#141416', 0.85, 0], dark: ['#333336', 0.7, 0], grey: ['#77777a', 0.5, 0.4], silver: ['#b9bbc0', 0.36, 0.85],
+  red: ['#c4231b', 0.5, 0], green: ['#1c5f2c', 0.6, 0], blue: ['#1a2566', 0.35, 0], white: ['#e4e4e4', 0.5, 0],
+};
+const materials = Object.fromEntries(Object.entries(LOOK).map(([k, [color, roughness, metalness]]) => [k, new THREE.MeshStandardMaterial({ color, roughness, metalness })]));
+const rover = new THREE.Group();
+const arm = Object.fromEntries(Object.entries(car.lenker).map(([k, v]) => [k, v / 1000]));
+const ROWS = ['front', 'middle', 'rear'];
+// a double wishbone per wheel: arms on the frame, carrier on the arms, dampers from the upper pivot to a bolt on the lower arm
+const corners = ROWS.flatMap((row, r) => ['left', 'right'].map((sideName, s) => {
+  const side = s ? -1 : 1, x = car.achsen[r], group = () => { const g = new THREE.Group(); rover.add(g); return g; };
+  const c = { row, sideName, side, x, unten: group(), oben: group(), traeger: group(), rad: group(), zylinder: group(), kolben: new THREE.Group(), feder: new THREE.Group() };
+  c.unten.position.set(x, side * arm.innen, arm.unten);
+  for (const k of ['oben', 'zylinder']) c[k].position.set(x, side * arm.innen, arm.oben);
+  c.zylinder.add(c.kolben, c.feder);
+  return c;
+}));
+const bolt = car.schraube.map(v => v / 1000), drop = arm.unten - arm.oben;
+const damper = a => { const y = bolt[0] * Math.cos(a) - bolt[1] * Math.sin(a), z = drop + bolt[0] * Math.sin(a) + bolt[1] * Math.cos(a); return { y, z, length: Math.hypot(y, z), angle: Math.atan2(z, y) }; };
+const rest = damper(0);
+
+const loader = new STLLoader();
+await Promise.all(car.netze.map(async ({ datei, farbe, teil, rad }) => {
+  const mesh = new THREE.Mesh(crease(await loader.loadAsync('rover/meshes/' + datei), 0.6), materials[farbe]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  if (!rad.length) { rover.add(mesh); return; }
+  const c = corners.find(c => c.row === rad[0] && c.sideName === rad[1]);
+  if (teil === 'feder') {
+    // turned so that its axis is z and its upper end stays where it is when it gets shorter
+    const turn = new THREE.Matrix4().makeRotationX(-c.side * (rest.angle + Math.PI / 2));
+    mesh.geometry.applyMatrix4(turn);
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox;
+    mesh.geometry.translate(0, 0, -max.z);
+    c.spring = { top: max.z, length: max.z - min.z };
+    c.feder.rotation.x = c.side * (rest.angle + Math.PI / 2);
+    const slide = new THREE.Group();
+    slide.position.z = max.z;
+    slide.add(mesh);
+    c.feder.add(slide);
+    c.spring.slide = slide;
+  } else c[teil].add(mesh);
+}));
+scene.add(rover);
+
+function pose({ place, turn, travel, angle }) {
+  rover.position.fromArray(place);
+  rover.quaternion.copy(turn);
+  corners.forEach((c, i) => {
+    const a = Math.asin(clamp(travel[i] / arm.laenge, -0.5, 0.5)), d = damper(a);
+    c.unten.rotation.x = c.oben.rotation.x = c.side * a;
+    c.traeger.position.set(c.x, c.side * (car.spur + arm.laenge * (Math.cos(a) - 1)), travel[i]);
+    c.rad.position.copy(c.traeger.position);
+    c.rad.rotation.y = angle[i] % (2 * Math.PI);
+    c.zylinder.rotation.x = c.side * (d.angle - rest.angle);
+    const shift = d.length - rest.length;
+    c.kolben.position.set(0, c.side * rest.y / rest.length * shift, rest.z / rest.length * shift);
+    c.spring.slide.scale.z = (c.spring.length + shift) / c.spring.length;
+  });
+}
+
+// ---- lines on the ground ----
+function trace(points, colour, width) {
+  const g = new LineGeometry(), m = new LineMaterial({ color: colour, linewidth: width, transparent: true });
+  m.resolution.set(1920, 1080);
+  g.setPositions(points.flatMap(([x, y]) => [x, y, above(x, y)]));
+  const line = new Line2(g, m);
+  line.frustumCulled = false;
+  scene.add(line);
+  return line;
+}
+const rows = legs.flatMap(leg => Array.from({ length: leg.n }, (_, i) => leg.row(i)));
+const firstRow = legs.map((_, k) => legs.slice(0, k).reduce((s, l) => s + l.n, 0));
+const trueWay = trace(rows.map(r => [r[0], r[1]]), WHITE, 3.2);
+const guessedWay = trace(rows.map(r => [r[19], r[20]]), BLUE, 3.2);
+const wheelWay = trace(rows.map(r => [r[25], r[26]]), ORANGE, 3.6);
+
+// ---- points of the scans ----
+const beamLook = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { scan: shown.scan, ring: shown.ring, show: { value: 0 }, large: { value: 3 } },
+  vertexShader: `
+    uniform vec3 scan; uniform float ring, show, large;
+    varying float strong;
+    void main() {
+      float away = distance(position.xy, scan.xy);
+      strong = away < ring ? show * (0.55 + 0.45 * exp(-3.0 * (ring - away))) : 0.0;
+      gl_Position = projectionMatrix * viewMatrix * vec4(position + vec3(0, 0, 0.004), 1.0);
+      gl_PointSize = large;
+    }`,
+  fragmentShader: `
+    varying float strong;
+    void main() {
+      if (strong <= 0.0 || length(gl_PointCoord - 0.5) > 0.5) discard;
+      gl_FragColor = vec4(0.62, 0.82, 1.0, strong);
+    }`,
+});
+const clouds = scans.map(s => {
+  const mm = new Int16Array(bytes(s.punkte).buffer), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(mm, v => v / 1000), 3));
+  const p = new THREE.Points(g, beamLook);
+  p.frustumCulled = false;
+  scene.add(p);
+  return p;
+});
+
+// ---- camera ----
+const camera = new THREE.PerspectiveCamera(24, 1920 / 1080, 0.1, 60);
+const smooth = rows.map((_, i) => {                       // where the camera looks: the way without the bumps
+  let sum = [0, 0, 0], n = 0;
+  for (let j = Math.max(0, i - 24); j <= Math.min(rows.length - 1, i + 24); j++, n++) for (let a = 0; a < 3; a++) sum[a] += rows[j][a];
+  return sum.map(v => v / n);
+});
+const SHOTS = {                                           // height of the picture in m, tilt, direction from which the camera looks
+  close: { metres: 0.62, tilt: 17, from: -60 }, beside: { metres: 0.8, tilt: 20, from: -40 }, follow: { metres: 2.7, tilt: 38, from: -75 }, all: { metres: 6.1, tilt: 58, from: -90 },
+};
+function look(t) {
+  const { k, at } = state(t), x = k ? firstRow[k - 1] + at : 0, i = Math.min(Math.floor(x), rows.length - 2);
+  const target = mixAll(smooth[i], smooth[i + 1], x - i);
+  const away = ease(ramp(t, marks.scan1.from + 0.5, marks.drive2.from + 1.4)), far = ease(ramp(t, marks.zoomOut.from, marks.zoomOut.to));
+  const shot = key => mix(mix(mix(SHOTS.close[key], SHOTS.beside[key], ease(ramp(t, marks.drive1.from, marks.drive1.to))), SHOTS.follow[key], away), SHOTS.all[key], far);
+  const pull = key => Math.exp(mix(mix(mix(Math.log(SHOTS.close[key]), Math.log(SHOTS.beside[key]), ease(ramp(t, marks.drive1.from, marks.drive1.to))), Math.log(SHOTS.follow[key]), away), Math.log(SHOTS.all[key]), far));
+  const metres = pull('metres'), tilt = shot('tilt') * Math.PI / 180, from = shot('from') * Math.PI / 180, d = metres / 2 / Math.tan(camera.fov * Math.PI / 360);
+  const lens = mixAll([mix(target[0], mix(target[0], MIDDLE[0], 0.3), away), mix(target[1], mix(target[1], MIDDLE[1], 0.3), away), target[2]], [...MIDDLE, height(...MIDDLE)], far);
+  camera.position.set(lens[0] + d * Math.cos(tilt) * Math.cos(from), lens[1] + d * Math.cos(tilt) * Math.sin(from), lens[2] + d * Math.sin(tilt));
+  camera.up.set(0, 0, 1);
+  camera.lookAt(...lens);
+  camera.setViewOffset(1920, 1080, 310, 0, 1920, 1080);
+  camera.updateMatrixWorld();
+
+  // sharp shadows: only as large as the picture, moved in whole texels
+  const wide = Math.min(6.5, metres * 1.5 + 0.5), box = sun.shadow.camera, texel = 2 * wide / 4096;
+  Object.assign(box, { left: -wide, right: wide, top: wide, bottom: -wide, near: 1, far: 24 });
+  box.updateProjectionMatrix();
+  const right = new THREE.Vector3(0, 0, 1).cross(SUN).normalize(), up = SUN.clone().cross(right), p = new THREE.Vector3(...lens);
+  p.addScaledVector(right, -(p.dot(right) % texel)).addScaledVector(up, -(p.dot(up) % texel));
+  sun.target.position.copy(p);
+  sun.position.copy(p).addScaledVector(SUN, 12);
+}
+const v3 = new THREE.Vector3();
+const screen = (x, y, z = above(x, y)) => { v3.set(x, y, z).project(camera); return [(v3.x + 1) * 960, (1 - v3.y) * 540]; };
+
+// ---- drawing on top ----
+function text(s, x, y, size, { colour = WHITE, align = 'left', weight = 400, show = 1 } = {}) {
+  if (show <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= show;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = BLACK;
+  ctx.strokeText(s, x, y);
+  ctx.fillStyle = colour;
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+
+function dot([x, y], r, colour) {
+  ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, 7); ctx.fillStyle = BLACK; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = colour; ctx.fill();
+}
+
+function ring([x, y], r, show, colour = '#9cc6f7') {
+  if (show <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= show;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.strokeStyle = 'rgba(5,7,12,0.7)'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = colour; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.restore();
+}
+
+function overlay(t) {
+  const s = state(t), { place, estimate, cov } = s.pose, u = s.measured, scan = scans[s.k];
+  const far = ramp(t, marks.zoomOut.from, marks.zoomOut.to), size = mix(11, 7, far);
+
+  // landmarks where the filter puts them
+  const marked = s.driving || u === 0 ? scans[s.k - 1]?.landmarken ?? [] : scan.landmarken, hits = new Map(scan.bekannt.map(h => [h[0], h])), fresh = new Set(scan.neu.map(h => h[0]));
+  marked.forEach(([x, y], j) => ring(screen(x, y), size, 0.9 * (!s.driving && fresh.has(j) ? ramp(u, 0.45, 0.7) : 1)));
+
+  // beams to the stones that are recognised
+  if (!s.driving && u > 0 && s.k > 0) {
+    rover.updateMatrixWorld();
+    const from = screen(...rover.localToWorld(new THREE.Vector3(...car.lidar)).toArray());
+    ctx.save();
+    ctx.globalAlpha = during(u, 0.2, 0.92, 0.14);
+    for (const [, r, a, tall] of hits.values()) {
+      const x = scan.wahr[0] + r * Math.cos(scan.wahr[2] + a), y = scan.wahr[1] + r * Math.sin(scan.wahr[2] + a), to = screen(x, y, height(x, y, floor) + tall * 0.7);
+      ctx.strokeStyle = 'rgba(170,210,255,0.85)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke();
+      ctx.beginPath(); ctx.arc(...to, 6, 0, 7); ctx.fillStyle = '#d8e9ff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  const { a, b, angle } = ellipse(cov);
+  ctx.beginPath();
+  for (let i = 0; i <= 96; i++) {
+    const w = i / 48 * Math.PI, ex = a * Math.cos(w), ey = b * Math.sin(w), x = estimate[0] + ex * Math.cos(angle) - ey * Math.sin(angle), y = estimate[1] + ex * Math.sin(angle) + ey * Math.cos(angle);
+    ctx.lineTo(...screen(x, y, even(x, y)));
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(111,168,232,0.2)'; ctx.fill();
+  ctx.strokeStyle = '#9cc6f7'; ctx.lineWidth = 3; ctx.stroke();
+  if (t >= marks.drive1.from) {
+    dot(screen(place[0], place[1], even(place[0], place[1])), 6, WHITE);
+    dot(screen(...estimate, even(...estimate)), 6, BLUE);
+  }
+  if (far > 0.5) dot(screen(...rows.at(-1).subarray(25, 27)), 6, ORANGE);
+}
+
+const PX = 1330;
+const cm = v => Math.round(v * 100) + ' cm';
+const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const metres = rows.slice(1).reduce((sum, r, i) => sum + gap(r, rows[i]), 0);
+
+function panel(t) {
+  const shadow = ctx.createLinearGradient(1060, 0, 1310, 0);
+  shadow.addColorStop(0, 'rgba(5,7,12,0)'); shadow.addColorStop(0.5, 'rgba(5,7,12,0.62)'); shadow.addColorStop(1, BLACK);
+  ctx.fillStyle = shadow; ctx.fillRect(1060, 0, 860, 1080);
+
+  const s = state(t), run = 1 - ramp(t, marks.zoomOut.from, marks.zoomOut.from + 0.3);
+  text(s.driving ? 'Fahren' : 'Messen', PX, 170, 50, { show: run });
+  if (s.driving && speed(s.k - 1) > 1) text('Zeitraffer ' + speed(s.k - 1) + '×', PX + 190, 170, 26, { colour: GREY, show: run });
+  text('Unsicherheit', PX, 336, 30, { colour: '#b5d3f5', show: run });
+  text('± ' + cm(ellipse(s.pose.cov).a), PX, 438, 104, { show: run });
+  text('Tatsächliche Abweichung', PX, 530, 30, { colour: GREY, show: run });
+  text(cm(gap(s.pose.place, s.pose.estimate)), PX, 592, 56, { show: run });
+
+  const end = ramp(t, marks.zoomOut.to - 0.4, marks.zoomOut.to), last = rows.at(-1);
+  text(`Abweichung nach ${Math.round(metres)} m`, PX, 170, 50, { show: end });
+  text('Nur Räder und Drehratensensor', PX, 280, 30, { colour: '#f6bfa3', show: end });
+  text(cm(gap(last, last.subarray(25, 27))), PX, 382, 104, { show: end });
+  text('Mit LiDAR-Messungen', PX, 490, 30, { colour: '#b5d3f5', show: end });
+  text(cm(gap(scans.at(-1).wahr, scans.at(-1).nachher)), PX, 592, 104, { show: end });
+
+  let y = 880;
+  const key = (label, paint) => { paint(y - 9); text(label, PX + 78, y, 28, { colour: GREY }); y += 50; };
+  const stroke = colour => at => { ctx.strokeStyle = colour; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(PX, at); ctx.lineTo(PX + 52, at); ctx.stroke(); };
+  key('wahre Strecke', stroke(WHITE));
+  key('geschätzte Strecke', stroke(BLUE));
+  key('95-%-Ellipse', at => {
+    ctx.beginPath(); ctx.ellipse(PX + 26, at, 26, 14, 0, 0, 7);
+    ctx.fillStyle = 'rgba(111,168,232,0.26)'; ctx.fill(); ctx.strokeStyle = '#9cc6f7'; ctx.lineWidth = 3; ctx.stroke();
+  });
+}
+
+function frame(t) {
+  const s = state(t), { place } = s.pose, first = t < marks.scan0.from, u = s.measured;
+  pose(s.pose);
+  look(t);
+
+  const drawn = s.k ? firstRow[s.k - 1] + Math.floor(s.at) : 0, far = ramp(t, marks.zoomOut.from + 0.5, marks.zoomOut.to);
+  for (const line of [trueWay, guessedWay]) line.geometry.instanceCount = drawn;
+  wheelWay.visible = far > 0;
+  wheelWay.material.opacity = far;
+
+  shown.before.value = s.k ? maps[s.k - 1] : empty;
+  shown.after.value = first ? empty : s.driving ? maps[s.k - 1] : maps[s.k];
+  const grow = ramp(u, 0.02, 0.62);
+  shown.ring.value = s.driving || first ? 0 : grow >= 1 ? 99 : grow * (data.reichweite + 0.2);
+  shown.scan.value.set(place[0], place[1], grow > 0 && grow < 1 ? 1 - grow ** 3 : 0);
+  clouds.forEach((c, k) => c.visible = k === s.k && !s.driving && u > 0 && u < 0.98);
+  beamLook.uniforms.show.value = 0.95 * (1 - ramp(u, 0.6, 0.97));
+  beamLook.uniforms.large.value = mix(4.2, 3, ramp(t, marks.scan1.from, marks.drive2.to)) * SCALE / 1.5;
+  renderer.render(scene, camera);
+  ctx.drawImage(renderer.domElement, 0, 0, 1920, 1080);
+  overlay(t);
+  panel(t);
+}
+
+window.DURATION = total;
+window.marks = marks;
+window.draw = t => {
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingQuality = 'high';
+  frame(Math.min(t, marks.reset.from));
+  const fade = ramp(t, marks.reset.from, marks.reset.to);
+  if (fade > 0) {
+    // the loop starts over: through black to the first picture, only the key stays
+    if (fade > 0.5) frame(0);
+    ctx.globalAlpha = Math.max(0, 1 - Math.abs(2 * ease(fade) - 1));
+    ctx.fillStyle = BLACK;
+    ctx.fillRect(0, 0, 1310, 1080);
+    ctx.fillRect(1310, 0, 610, 720);
+    ctx.globalAlpha = 1;
+  }
+};
+await document.fonts.load('400 30px Lato');
+window.loaded = true;
+
+if (!navigator.webdriver) {
+  const start = performance.now();
+  const loop = now => { draw(((now - start) / 1000) % total); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>

@@ -106,6 +106,8 @@ Lesestand: V Zahl im Volltext nachgelesen, Z Zusammenfassung, A Auszug.
 - NASA: What's Mars Solar Conjunction, and Why Does It Matter? https://www.nasa.gov/solar-system/whats-mars-solar-conjunction-and-why-does-it-matter/
 - NASA Scientific Visualization Studio: 2016 Mars Opposition. https://svs.gsfc.nasa.gov/4465/
 - Coulter, R. C. (1992): Implementation of the Pure Pursuit Path Tracking Algorithm. CMU-RI-TR-92-01, Carnegie Mellon University. https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm
+- HiRISE-Höhenmodell DTEEC_002387_1985_003798_1985_A01, Jezero-Delta (NASA/JPL/University of Arizona/USGS). https://doi.org/10.5066/P9VQTS7V
+- Livox Mid-360, technische Daten. https://www.livoxtech.com/mid-360/specs
 - LuemmelBot, CAD-Modell der Variante W-Seminar. https://github.com/DBG-Robots/LuemmelBot/releases
 - LiDAR-Sim, SLAM zum Ausprobieren im Browser. https://dbg-robotik.gym-oberasbach.de/ausprobieren/demo/?id=lidar-sim
 

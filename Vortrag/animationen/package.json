@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "unsicherheit": "python3 unsicherheit/rover.py && python3 unsicherheit/rechnung.py && node render.mjs unsicherheit",
-    "marsgelaende": "python3 marsgelaende/fahrwerk.py && ../../mars-terrain-generator/.venv/bin/python marsgelaende/gelaende.py && node marsgelaende/fahrt.mjs && node render.mjs marsgelaende"
+    "marsgelaende": "python3 marsgelaende/fahrwerk.py && ../../mars-terrain-generator/.venv/bin/python marsgelaende/gelaende.py && node marsgelaende/fahrt.mjs 12 && CRF=20 node render.mjs marsgelaende"
   },
   "devDependencies": {
     "playwright-core": "^1.50.0",

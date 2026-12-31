@@ -30,7 +30,7 @@ if (stills.length) {
   const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-x264-params', 'aq-mode=3',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF ?? '15', '-x264-params', 'aq-mode=3',
     '-movflags', '+faststart', `${dir}/${name}.mp4`],
     { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < Math.round(duration * fps); i++) {
