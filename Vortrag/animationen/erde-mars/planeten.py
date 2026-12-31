@@ -4,8 +4,8 @@ Every disc shows the planet from the north of the ecliptic (x to the right, y up
 in the real direction. It is stored fully lit, the scene adds the day and night side.
 
 Mars uses the TES albedo map bundled with the terrain generator.
-Earth uses NASA's Blue Marble Next Generation (January 2004), saved as texturen/earth.jpg:
-https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/bmng/bmng-topography-bathymetry/january/world.topo.bathy.200401.3x5400x2700.jpg
+Earth uses NASA's Blue Marble Next Generation (August 2004), saved as texturen/earth.jpg:
+https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x5400x2700.jpg
 """
 import zlib
 from pathlib import Path

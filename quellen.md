@@ -191,7 +191,7 @@ Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden
 ## Daten und Bilder der Vortragsanimationen
 
 - JPL Solar System Dynamics: Approximate Positions of the Planets (Bahnelemente 1800 bis 2050). https://ssd.jpl.nasa.gov/planets/approx_pos.html
-- NASA Earth Observatory: Blue Marble Next Generation, Januar 2004. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+- NASA Earth Observatory: Blue Marble Next Generation, August 2004. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
 - Archinal et al.: Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2009. https://doi.org/10.1007/s10569-010-9320-4
 - NASA: What's Mars Solar Conjunction, and Why Does It Matter? https://www.nasa.gov/solar-system/whats-mars-solar-conjunction-and-why-does-it-matter/
 - NASA Scientific Visualization Studio: 2016 Mars Opposition. https://svs.gsfc.nasa.gov/4465/

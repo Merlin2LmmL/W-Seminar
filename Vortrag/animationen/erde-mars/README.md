@@ -124,7 +124,7 @@ Hin und zurück sind das 44:30 min und 6:20 min.
 - Die Abstände sind maßstäblich, die Planeten rund 2100-fach vergrößert, in der Nahansicht rund 960-fach. Das Größenverhältnis von Erde zu Mars stimmt.
 - Die Sonne wäre im selben Maßstab knapp 3 Bildpunkte breit. Dargestellt ist sie überbelichtet mit Streulicht.
 - Die Achsen der Planeten zeigen in die richtige Richtung, die Tagseite ist zur Sonne gerichtet und nach dem Lambertschen Gesetz beleuchtet. Die tägliche Drehung ist nicht dargestellt.
-- Die Erdtextur zeigt die Schneedecke im Januar, nicht im August oder September.
+- Die Erdtextur zeigt den Zustand im August, auch in der Szene vom 12. September.
 - Sterne fehlen, bei einer Belichtung für die Planeten wären sie nicht sichtbar. Merkur und Venus sind weggelassen.
 - Die Signale sind gerafft, 1 min Laufzeit entspricht 0,16 s im Video. Das gilt für beide Abstände.
 
@@ -133,7 +133,7 @@ Hin und zurück sind das 44:30 min und 6:20 min.
 - E. M. Standish, J. G. Williams: Approximate Positions of the Planets, JPL Solar System Dynamics (Tabelle 1, gültig 1800 bis 2050). https://ssd.jpl.nasa.gov/planets/approx_pos.html
 - JPL Horizons System. https://ssd.jpl.nasa.gov/horizons/
 - BIPM: The International System of Units (Lichtgeschwindigkeit, astronomische Einheit). https://www.bipm.org/en/publications/si-brochure
-- NASA Earth Observatory: Blue Marble Next Generation, Januar 2004 (Textur der Erde). https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+- NASA Earth Observatory: Blue Marble Next Generation, August 2004 (Textur der Erde). https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
 - Textur des Mars: Albedo (TES, Christensen et al. 2001), aus den Daten des Mars-Terrain-Generators.
 - B. A. Archinal et al.: Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2009, Celestial Mechanics and Dynamical Astronomy 109, 101–135 (Richtung der Marsachse). https://doi.org/10.1007/s10569-010-9320-4
 - NASA: What's Mars Solar Conjunction, and Why Does It Matter?, 2019. https://www.nasa.gov/solar-system/whats-mars-solar-conjunction-and-why-does-it-matter/
