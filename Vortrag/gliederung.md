@@ -36,6 +36,7 @@ Roter Faden: Der Mars-Rover muss allein fahren, dabei verschätzt er sich. Unter
 - PowerPoint-Datei
 - Gliederung der Arbeit (oben)
 - Linkliste: [quellen.md](../quellen.md)
+- Zum Ausprobieren: [LiDAR-Sim](https://dbg-robotik.gym-oberasbach.de/ausprobieren/demo/?id=lidar-sim), SLAM im Browser
 
 ## Beim Vortrag
 

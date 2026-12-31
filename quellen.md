@@ -197,3 +197,4 @@ Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden
 - NASA Scientific Visualization Studio: 2016 Mars Opposition. https://svs.gsfc.nasa.gov/4465/
 - Coulter, R. C. (1992): Implementation of the Pure Pursuit Path Tracking Algorithm. CMU-RI-TR-92-01, Carnegie Mellon University. https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm
 - LuemmelBot, CAD-Modell der Variante W-Seminar. https://github.com/DBG-Robots/LuemmelBot/releases
+- LiDAR-Sim, SLAM zum Ausprobieren im Browser. https://dbg-robotik.gym-oberasbach.de/ausprobieren/demo/?id=lidar-sim

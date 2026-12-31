@@ -134,6 +134,10 @@ Die Animation zeigt Lauf 132 mit 41 cm und 1 cm am Ende. Er wurde aus den ersten
 - Die Radaufhängung bewegt sich nicht, die Räder drehen sich passend zur Strecke.
 - Rover, Steine, Strecken, Ellipse und Karte haben denselben Maßstab.
 
+## Zum Ausprobieren
+
+Im [LiDAR-Sim](https://dbg-robotik.gym-oberasbach.de/ausprobieren/demo/?id=lidar-sim) lässt sich dasselbe Prinzip im Browser selbst fahren: Position nur aus Rädern und Drehratensensor, Kalman-Filter mit wählbaren Sensoren, SLAM und Belegungsgitter. Quelltext: https://github.com/Merlin2LmmL/Robotics-Minigames
+
 ## Quellen
 
 - S. Thrun, W. Burgard, D. Fox: Probabilistic Robotics, MIT Press, 2005 (Kalman-Filter, EKF-SLAM, Belegungsgitter).
