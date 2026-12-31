@@ -1,8 +1,15 @@
 # Animation: Signallaufzeit zwischen Erde und Mars
 
-[erde-mars.mp4](erde-mars.mp4), 1920 × 1080, 19 s, als Endlosschleife abspielbar.
+[erde-mars.mp4](erde-mars.mp4), 1920 × 1080, 60 Bilder/s, 19 s, als Endlosschleife abspielbar.
 
-Gezeigt wird der Zeitraum Mai 2034 bis Dezember 2035. Er enthält den größten und den kleinsten Abstand der Jahre 2027 bis 2050.
+| Zeit im Video | Inhalt |
+|---|---|
+| 0 bis 9 s | größter Abstand, 20. August 2034: Signal zum Mars und Antwort zurück |
+| 9 bis 12 s | Bewegung der Planeten bis September 2035 |
+| 12 bis 15 s | kleinster Abstand, 12. September 2035: dasselbe Signal, Bildausschnitt 5,6-fach vergrößert |
+| 15 bis 19 s | beide Abstände im selben Maßstab |
+
+Beide Tage sind die Extremwerte der Jahre 2027 bis 2050.
 
 ## Rechnung
 
@@ -73,13 +80,21 @@ $t = \frac{d}{c}$
 > - $c = 299\,792{,}458$ km/s
 > - Umrechnung: 1 AE $= 149\,597\,870{,}7$ km
 
+$t_{ges} = 2t$
+
+> **In Worten:** Bis die Antwort auf der Erde ankommt, vergeht die doppelte Laufzeit. Der Rover antwortet hier sofort.
+>
+> - $t_{ges}$: Zeit vom Senden bis zur Antwort
+
 ### 6. Sonnenkonjunktion
 
 $\cos \varepsilon = \frac{(-\vec{r}_{Erde}) \cdot (\vec{r}_{Mars} - \vec{r}_{Erde})}{|\vec{r}_{Erde}| \cdot d}$
 
-> **In Worten:** der Winkel, unter dem Sonne und Mars von der Erde aus auseinanderstehen. Unter 3° blendet die Animation den Hinweis auf gestörten Funk ein. Die Schwelle ist eine Vereinfachung.
+> **In Worten:** der Winkel, unter dem Sonne und Mars von der Erde aus auseinanderstehen.
 >
 > - $\varepsilon$: Elongation
+
+Am 20. August 2034 ist $\varepsilon = 1{,}2°$, der Mars steht fast genau hinter der Sonne. Das heiße Gas der Sonnenkorona stört dann den Funk, die NASA sendet in dieser Zeit keine Befehle zum Mars. Die 22:15 min sind also die Laufzeit, die sich aus dem Abstand ergibt, praktisch genutzt wird die Verbindung an diesem Tag nicht. Die Animation zeigt diesen Hinweis nicht.
 
 ### 7. Extremwerte
 
@@ -91,20 +106,27 @@ node ../extreme.mjs
 
 ## Ergebnis und Kontrolle
 
-Die Kontrollwerte stammen aus dem Ephemeridendienst JPL Horizons (Abstand Erdmittelpunkt zu Mars, jeweils 0 Uhr, abgerufen am 30. Dezember 2026).
+Die Kontrollwerte stammen aus dem Ephemeridendienst JPL Horizons (Erdmittelpunkt zu Mars, jeweils 0 Uhr UT, abgerufen am 30. und 31. Dezember 2026).
 
-| Datum | Animation | JPL Horizons | Laufzeit |
-|---|---|---|---|
-| 20. Februar 2027 | 101,4 Mio. km | 101,4 Mio. km | 5,6 min |
-| 20. August 2034 | 400,2 Mio. km | 400,2 Mio. km | 22,2 min |
-| 12. September 2035 | 56,9 Mio. km | 56,9 Mio. km | 3,2 min |
+| Datum | Abstand, Animation | Abstand, Horizons | Laufzeit, Animation | Laufzeit, Horizons |
+|---|---|---|---|---|
+| 20. Februar 2027 | 101,4 Mio. km | 101,4 Mio. km | | |
+| 20. August 2034 | 400,19 Mio. km | 400,19 Mio. km | 1334,88 s = 22:15 min | 1334,89 s |
+| 12. September 2035 | 56,91 Mio. km | 56,91 Mio. km | 189,84 s = 3:10 min | 189,83 s |
+
+Hin und zurück sind das 44:30 min und 6:20 min.
 
 ## Vereinfachungen
 
 - Für die Erde gelten die Elemente des gemeinsamen Schwerpunkts von Erde und Mond.
-- Die Bewegung der Planeten während der Signallaufzeit wird vernachlässigt.
-- Die Bahnen sind maßstäblich, Sonne und Planeten stark vergrößert.
-- Die Darstellung der Signale ist zeitlich gerafft, das Verhältnis zwischen beiden Laufzeiten bleibt erhalten.
+- Die Bewegung der Planeten während der Signallaufzeit wird vernachlässigt. Horizons berücksichtigt sie, der Unterschied zur Animation beträgt an beiden Tagen etwa 0,01 s.
+- Der Blick geht senkrecht von Norden auf die Ekliptik. Weil die Marsbahn um 1,8° geneigt ist, erscheint der Abstand im Bild bis zu 0,5 % kürzer. Die angegebenen Zahlen sind räumlich gerechnet.
+- Die Abstände sind maßstäblich, die Planeten rund 2100-fach vergrößert, in der Nahansicht rund 960-fach. Das Größenverhältnis von Erde zu Mars stimmt.
+- Die Sonne wäre im selben Maßstab knapp 3 Bildpunkte breit. Dargestellt ist sie überbelichtet mit Streulicht.
+- Die Achsen der Planeten zeigen in die richtige Richtung, die Tagseite ist zur Sonne gerichtet und nach dem Lambertschen Gesetz beleuchtet. Die tägliche Drehung ist nicht dargestellt.
+- Die Erdtextur zeigt die Schneedecke im Januar, nicht im August oder September.
+- Sterne fehlen, bei einer Belichtung für die Planeten wären sie nicht sichtbar. Merkur und Venus sind weggelassen.
+- Die Signale sind gerafft, 1 min Laufzeit entspricht 0,16 s im Video. Das gilt für beide Abstände.
 
 ## Quellen
 
@@ -112,7 +134,10 @@ Die Kontrollwerte stammen aus dem Ephemeridendienst JPL Horizons (Abstand Erdmit
 - JPL Horizons System. https://ssd.jpl.nasa.gov/horizons/
 - BIPM: The International System of Units (Lichtgeschwindigkeit, astronomische Einheit). https://www.bipm.org/en/publications/si-brochure
 - NASA Earth Observatory: Blue Marble Next Generation, Januar 2004 (Textur der Erde). https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
-- Textur des Mars: Albedo (TES, Christensen et al. 2001) und Höhen (MOLA), aus den Daten des Mars-Terrain-Generators. Sonne, Merkur und Venus sind künstlich erzeugt.
+- Textur des Mars: Albedo (TES, Christensen et al. 2001), aus den Daten des Mars-Terrain-Generators.
+- B. A. Archinal et al.: Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2009, Celestial Mechanics and Dynamical Astronomy 109, 101–135 (Richtung der Marsachse). https://doi.org/10.1007/s10569-010-9320-4
+- NASA: What's Mars Solar Conjunction, and Why Does It Matter?, 2019. https://www.nasa.gov/solar-system/whats-mars-solar-conjunction-and-why-does-it-matter/
+- Vorbild für die Darstellung der Bahnen: NASA Scientific Visualization Studio, 2016 Mars Opposition. https://svs.gsfc.nasa.gov/4465/
 
 ## Neu erzeugen
 

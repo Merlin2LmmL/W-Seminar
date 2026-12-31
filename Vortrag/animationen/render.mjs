@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 
 const [name, ...stills] = process.argv.slice(2);
 const dir = resolve(import.meta.dirname, name);
-const fps = 30;
+const fps = 60;
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -26,7 +26,10 @@ if (stills.length) {
 } else {
   const duration = await page.evaluate(() => window.DURATION);
   const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${dir}/${name}.mp4`],
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-x264-params', 'aq-mode=3',
+    '-movflags', '+faststart', `${dir}/${name}.mp4`],
     { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < duration * fps; i++) {
     if (!ffmpeg.stdin.write(await frame(i / fps))) await once(ffmpeg.stdin, 'drain');
