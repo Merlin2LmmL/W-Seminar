@@ -33,17 +33,21 @@ Die Signallaufzeit zwischen Erde und Mars beträgt je nach Stellung der Planeten
 - Zielgröße: Trajektorienabweichung (ATE/RPE nach Zhang und Scaramuzza)
 - Auswertung: t-Test, Effektstärke, Konfidenzintervall
 
-## Versuche (noch nicht festgelegt)
+## Versuche (geplant)
 
-- Simulation in Gazebo auf generiertem Gelände mit bekannter wahrer Position
-- Reales Testgelände (Konzept: 3×3 bis 5×5 m, Sand oder Kies, höhenverstellbare Streben; 5 bis 10 Konfigurationen, je 8 bis 10 Fahrten pro Modus)
-- Referenzposition real: RTK-GNSS war im Gespräch, nicht entschieden
+- Simulation in Gazebo auf erzeugtem Marsgelände, die wahre Position ist dort bekannt
+- Testgelände mit Sand oder Kies, 5 bis 10 Konfigurationen, je 8 bis 10 Fahrten mit und ohne Regelung
+- Schwellwerte, Zahl der Läufe und Geländeeinstellungen werden vor der Messreihe festgelegt und danach nicht mehr geändert
 
-## Offen
+## Gliederung der Arbeit
 
-- Umfang der Herleitungen mit der Lehrkraft klären
-- Format der Arbeit (LaTeX statt Word) klären
-- Schwellwerte, Zahl der Läufe und Geländeeinstellungen vor der Messreihe festlegen und dann nicht mehr ändern
+1. Einleitung: autonome Navigation auf dem Mars, Forschungsfrage
+2. Grundlagen: SLAM, Kalman-Filter, Scan-Matching, Unsicherheitsmaße
+3. Robotersystem: Hardware und Software
+4. Regelung des Fahrverhaltens nach der Unsicherheit
+5. Versuche in Simulation und Testgelände
+6. Auswertung und Diskussion
+7. Fazit und Ausblick
 
 ## Zeitplan (8 Monate)
 
@@ -56,3 +60,9 @@ Die Signallaufzeit zwischen Erde und Mars beträgt je nach Stellung der Planeten
 | 6 | Gazebo-Abgleich, Testfahrten |
 | 7 | Auswertung |
 | 8 | Schreiben, Puffer |
+
+| Termin | |
+|---|---|
+| Bewerbungsseminar | 19. April 2027 |
+| Rhetorikseminar | 28. Juni 2027 |
+| Abgabe | 1. November 2027 |

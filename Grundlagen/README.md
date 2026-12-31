@@ -1,4 +1,4 @@
-# Einstieg: SLAM, Kalman-Filter, ICP, Unsicherheit
+# Grundlagen: SLAM, Kalman-Filter, ICP, Unsicherheit
 
 ## Das Problem
 
@@ -88,7 +88,7 @@ Grenzen:
 
 - Der Rechenaufwand wächst quadratisch mit der Zahl der Landmarken.
 - Eine falsch zugeordnete Landmarke kann die Schätzung zerstören.
-- Die Linearisierung kann dazu führen, dass der Filter sich sicherer glaubt, als er ist (Inkonsistenz). Für deine Arbeit wichtig, weil du auf $P$ aufbaust.
+- Die Linearisierung kann dazu führen, dass der Filter sich sicherer glaubt, als er ist (Inkonsistenz). Für diese Arbeit wichtig, weil die Regelung auf $P$ aufbaut.
 
 Alternativen sind FastSLAM (Partikelfilter) und die Schätzung der ganzen Fahrtstrecke, bei der an jeder Pose ein Scan hängt [2].
 
@@ -143,7 +143,7 @@ Um die Kovarianz $\Sigma$ in eine Zahl zu verwandeln, nutzt man ihre Eigenwerte 
 | T-optimal | Mittel der $\lambda$ | mittlere Varianz |
 | D-optimal | $\exp(\text{Mittel von } \ln\lambda)$ | Volumen der Fehlerellipse |
 
-Dein Entropiemaß $H = \frac{1}{2}\ln\big((2\pi e)^n \det\Sigma\big)$ hängt wie D-optimal nur von der Determinante von $\Sigma$ ab. Die Karte bekommt ein eigenes Maß, die Entropie der Zellen im Belegungsgitter.
+Das Entropiemaß dieser Arbeit $H = \frac{1}{2}\ln\big((2\pi e)^n \det\Sigma\big)$ hängt wie D-optimal nur von der Determinante von $\Sigma$ ab. Die Karte bekommt ein eigenes Maß, die Entropie der Zellen im Belegungsgitter.
 
 > **In Worten:** Eine einzige Zahl dafür, wie unsicher ich über meine Position bin.
 >
@@ -159,11 +159,11 @@ Dafür braucht man die wahre Fahrtstrecke, in Gazebo ist sie bekannt. Vor dem Ve
 - **ATE:** quadratisch gemittelter Positionsfehler über die ganze Strecke. Eine Zahl, aber ein früher Drehfehler wirkt stark nach.
 - **RPE:** Fehler über kurze Teilstücke. Zeigt die Drift.
 
-## Der Zusammenhang mit deiner Frage
+## Zusammenhang mit der Forschungsfrage
 
 Filter und Scan-Abgleich liefern Position und Kovarianz. Daraus wird die Entropie berechnet. Überschreitet sie einen Schwellwert, fährt der Rover langsamer, scannt zusätzlich oder weicht aus. ATE und RPE zeigen, ob das gegenüber festem Verhalten etwas bringt.
 
-## Weiterlesen, in dieser Reihenfolge
+## Weiterführende Literatur
 
 1. Kalman-Filter: [3], Kapitel 1 und 2, mit Zahlenbeispiel
 2. SLAM: [1], dann [2]

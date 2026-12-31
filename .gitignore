@@ -1,6 +1,10 @@
 mars-terrain-generator/
+intern/
 node_modules/
 still-*.png
 texturen/
 Vortrag/animationen/unsicherheit/rover/
+Vortrag/animationen/marsgelaende/rover/
+Vortrag/animationen/marsgelaende/gelaende/
+Vortrag/animationen/marsgelaende/pruefung/
 __pycache__/

@@ -1,16 +1,24 @@
-# Alle Quellen
+# Quellen
 
-Stand 27.12.2026. Zitiert wird in der Arbeit nur, was selbst gelesen wurde.
+Stand Januar 2027. In der Arbeit wird nur zitiert, was im Volltext gelesen ist.
 
-## 1. Literatur zur Arbeit
+- [Literatur zur Arbeit](#literatur-zur-arbeit)
+- [Belege zum Terrain-Generator](#belege-zum-terrain-generator)
+- [Daten und Karten](#daten-und-karten)
+- [Animationen](#animationen)
+- [Software](#software)
+- [Hardware](#hardware)
+- [Eigene Software](#eigene-software)
+
+## Literatur zur Arbeit
 
 ### Grundlagen und Herleitungen
 
-- Thrun, S., Burgard, W. & Fox, D. (2005): Probabilistic Robotics. MIT Press. ISBN 978-0-262-20162-9. [am Exemplar prüfen]
-- Cover, T. M. & Thomas, J. A. (2006): Elements of Information Theory, 2. Aufl. Wiley. https://doi.org/10.1002/047174882X [Ausgabejahr am Exemplar prüfen]
+- Thrun, S., Burgard, W. & Fox, D. (2005): Probabilistic Robotics. MIT Press. ISBN 978-0-262-20162-9.
+- Cover, T. M. & Thomas, J. A. (2006): Elements of Information Theory, 2. Aufl. Wiley. https://doi.org/10.1002/047174882X
 - Hertzberg, J., Lingemann, K. & Nüchter, A. (2012): Mobile Roboter. Springer Vieweg. https://doi.org/10.1007/978-3-642-01726-1
 - Welch, G. & Bishop, G.: An Introduction to the Kalman Filter. TR 95-041, UNC Chapel Hill, Fassung vom 5. April 2004. https://techreports.cs.unc.edu/papers/95-041.pdf
-- Sorkine-Hornung, O. & Rabinovich, M. (2017): Least-Squares Rigid Motion Using SVD. Technical Note, ETH Zürich. https://igl.ethz.ch/projects/ARAP/svd_rot.pdf [prüfen]
+- Sorkine-Hornung, O. & Rabinovich, M. (2017): Least-Squares Rigid Motion Using SVD. Technical Note, ETH Zürich. https://igl.ethz.ch/projects/ARAP/svd_rot.pdf
 - Kalman, R. E. (1960): A New Approach to Linear Filtering and Prediction Problems. Journal of Basic Engineering 82(1), 35-45. https://doi.org/10.1115/1.3662552
 - Arun, K. S., Huang, T. S. & Blostein, S. D. (1987): Least-Squares Fitting of Two 3-D Point Sets. IEEE Transactions on Pattern Analysis and Machine Intelligence PAMI-9(5), 698-700. https://doi.org/10.1109/TPAMI.1987.4767965
 - Besl, P. J. & McKay, N. D. (1992): A method for registration of 3-D shapes. IEEE Transactions on Pattern Analysis and Machine Intelligence 14(2), 239-256. https://doi.org/10.1109/34.121791
@@ -35,9 +43,9 @@ Stand 27.12.2026. Zitiert wird in der Arbeit nur, was selbst gelesen wurde.
 - Verma, V. et al. (2023): Autonomous robotics is driving Perseverance rover’s progress on Mars. Science Robotics 8(80), eadi3099. https://doi.org/10.1126/scirobotics.adi3099
 - Ruesch, O. et al. (2021): Synthetic topography from the decameter to the centimeter scale on Mars for scientific and rover operations of the ESA-Roscosmos ExoMars mission. Planetary and Space Science 205, 105301. https://doi.org/10.1016/j.pss.2021.105301
 
-## 2. Belege zum Terrain-Generator
+## Belege zum Terrain-Generator
 
-V: Zahl im Volltext nachgelesen. Z: nur Zusammenfassung. A: nur Auszug.
+Lesestand: V Zahl im Volltext nachgelesen, Z Zusammenfassung, A Auszug.
 
 1. NASA / USGS: Released HiRISE Digital Terrain Models. https://doi.org/10.5066/P9VQTS7V (Datensatz)
 2. Fergason, R. L., Hare, T. M. & Laura, J. (2018): HRSC and MOLA Blended Digital Elevation Model at 200m v2. Astrogeology PDS Annex, U.S. Geological Survey. (Datensatz)
@@ -76,7 +84,7 @@ V: Zahl im Volltext nachgelesen. Z: nur Zusammenfassung. A: nur Auszug.
 - Ruesch, O., Vago, J. L. & Sefton-Nash, E. (2019): Blocks and small scale topographic reliefs at the ExoMars landing site on Mars. EPSC Abstracts 13, EPSC-DPS2019-1548-1.
 - Silvestro, S. et al. (2020): Megaripple migration on Mars. Journal of Geophysical Research: Planets 125.
 
-## 3. Daten und Karten
+## Daten und Karten
 
 - Smith, D. E. et al. (2001): MOLA. https://doi.org/10.1029/2000JE001364
 - Nowicki, S. A. & Christensen, P. R. (2007): Steinhäufigkeit aus TES. https://doi.org/10.1029/2006JE002798
@@ -90,105 +98,7 @@ V: Zahl im Volltext nachgelesen. Z: nur Zusammenfassung. A: nur Auszug.
 - Kartenbilder: NASA Mars Trek, https://trek.nasa.gov; USGS WMS, https://planetarymaps.usgs.gov
 - Ortsnamen: Gazetteer of Planetary Nomenclature, https://planetarynames.wr.usgs.gov
 
-## 4. Software
-
-- Generator: NumPy, SciPy, Pillow, pytest, matplotlib, rasterio
-- Web: three.js (MIT), Leaflet (BSD-2-Clause), Pyodide (MPL-2.0)
-- Simulation: ROS 2 Jazzy, Gazebo Harmonic, RTAB-Map, RViz
-- Test der Oberfläche: Playwright, Google Chrome
-- Roboter: https://github.com/EduArt-Robotik/edu_drive_ros2
-
-## 5. Hardware und Hersteller
-
-- Livox Mid-360 / Mid-360S: Handbuch und Modelle des Herstellers, Auskunft des Livox-Supports (Dezember 2026)
-- EduArt Sensorring: https://eduart-robotik.github.io/edu_lib_sensorring/ und https://eduart-robotik.com/de/products/sensorring-vision360.html
-- Preis Mid-360S: https://funduinoshop.com/en/robotics/livox-lidar/livox-mid360s/livox-mid-360s-lidar
-- Preis Mid-360: https://openelab.de/products/livox-mid-360-3d-lidar
-
-## 6. Nur gesichtet, nicht belegt
-
-Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden. Ein Teil ließ sich nicht öffnen. Vor jeder Verwendung selbst lesen.
-
-- https://ar5iv.arxiv.org/html/2006.00057
-- https://arxiv.org/abs/2101.04812
-- https://arxiv.org/abs/2207.00254
-- https://arxiv.org/abs/2609.34702
-- https://arxiv.org/html/2609.34702
-- https://arxiv.org/pdf/2006.00057
-- https://arxiv.org/pdf/2101.04812
-- https://arxiv.org/pdf/2309.08997.pdf
-- https://arxiv.org/pdf/2609.34702
-- https://doi.org/10.1002/2013je004435
-- https://doi.org/10.1007/s00159-016-0099-5
-- https://doi.org/10.1007/s11214-020-00739-x
-- https://doi.org/10.1016/j.icarus.2014.03.011
-- https://doi.org/10.1016/j.icarus.2019.113511
-- https://doi.org/10.1016/j.icarus.2021.114647
-- https://doi.org/10.1017/s1473550412000328
-- https://doi.org/10.1029/2000JE001364
-- https://doi.org/10.1029/2000JE001370
-- https://doi.org/10.1029/2000je001481
-- https://doi.org/10.1029/2001JE001580
-- https://doi.org/10.1029/2005JE002465
-- https://doi.org/10.1029/2005JE002503
-- https://doi.org/10.1029/2006JE002798
-- https://doi.org/10.1029/2022je007437
-- https://doi.org/10.1029/2022je007612
-- https://doi.org/10.1029/2026je009828
-- https://doi.org/10.1029/GL001i007p00291
-- https://doi.org/10.1111/maps.12807
-- https://doi.org/10.1111/maps.12990
-- https://doi.org/10.1126/science.1120335
-- https://doi.org/10.1126/science.204.4395.799
-- https://doi.org/10.1126/science.abo2196
-- https://doi.org/10.1130/G23992A.1
-- https://doi.org/10.1130/abs/2019AM
-- https://doi.org/10.3133/sim3292
-- https://doi.org/10.3847/psj/abbfac
-- https://edoc.unibas.ch/87739
-- https://edoc.unibas.ch/87739/
-- https://elib.dlr.de/139605/1/Golombek_et_al.InSight_Landing_Site.Nat_Comm_2020.pdf
-- https://elib.dlr.de/148012/1/Golombek_et_al.RSF_InSight.ESS_2021.pdf
-- https://kiss.caltech.edu/papers/xterramechanics/papers/simulations.pdf
-- https://lamb.caltech.edu/documents/19668/Lapotre_Science_2016_SM.pdf
-- https://lamb.caltech.edu/documents/19698/Lapotre_et_al_2018.pdf
-- https://link.springer.com/content/pdf/10.1007/s11214-020-00739-x.pdf
-- https://marsoweb.nas.nasa.gov/landingsites/msl/workshops/4th_workshop/talks/3_Kirk_Slopes.pdf
-- https://marsoweb.nas.nasa.gov/mer2003/doc/pasadena_02/talks/haldemann/MER_LdgWkshp3_hectom-v2.pdf
-- https://meetingorganizer.copernicus.org/EPSC-DPS2019/EPSC-DPS2019-1548-1.pdf
-- https://meetingorganizer.copernicus.org/EPSC2024/EPSC2024-844.html
-- https://ntrs.nasa.gov/api/citations/20190027571/downloads/20190027571.pdf
-- https://ntrs.nasa.gov/api/citations/20205003548/downloads/Warner_impact_origin_InSight_2020_2019JE006333_opt.pdf
-- https://ntrs.nasa.gov/api/citations/20205003548/downloads/Warner_impact_origin_InSight_2020_2019JE006333_optimized.pdf
-- https://ntrs.nasa.gov/api/citations/20250009594/downloads/Garczynski2025.pdf
-- https://ntrs.nasa.gov/citations/20010019293
-- https://ntrs.nasa.gov/citations/20030111177
-- https://ntrs.nasa.gov/citations/20190027571
-- https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/jgre.20092
-- https://onlinelibrary.wiley.com/doi/pdfdirect/10.1029/2010JE003628
-- https://openaccess.thecvf.com/content/CVPR2021W/AI4Space/papers/Swan_AI4MARS_A_Dataset_for_Terrain-Aware_Autonomous_Driving_on_Mars_CVPRW_2021_paper.pdf
-- https://pdf.arxiv.org/pdf/2006.00057
-- https://pubs.usgs.gov/publication/70233241
-- https://thesis.library.caltech.edu/8408/13/Rosenburg_Margaret_2014_Ch2.pdf
-- https://web.gps.caltech.edu/~grotz/ewExternalFiles/2006_Jerolmack_Meridiani.pdf
-- https://www-robotics.jpl.nasa.gov/media/documents/2023-rapid-traverse.pdf
-- https://www-robotics.jpl.nasa.gov/media/documents/fmwi-rankin-2022-0225-final.pdf
-- https://www.hou.usra.edu/meetings/dunes2025/pdf/3024.pdf
-- https://www.hou.usra.edu/meetings/tenthmars2024/pdf/3175.pdf
-- https://www.lpi.usra.edu/meetings/lpsc2007/pdf/2048.pdf
-- https://www.lpi.usra.edu/meetings/lpsc2010/pdf/1879.pdf
-- https://www.sciencedirect.com/science/article/pii/S0019103521003079
-- https://www.usgs.gov/data/mars-2020-terrain-relative-navigation-hirise-dtm-mosaic
-- https://www.usgs.gov/data/mars-2020-terrain-relative-navigation-hirise-orthorectified-image-mosaic
-- https://www.usgs.gov/data/mars-sample-return-hirise-mosaics-terrain-relative-navigation
-- https://www.usgs.gov/publications/evaluating-stereo-digital-terrain-model-quality-mars-rover-landing-sites-hrsc-ctx-and
-- https://www.usgs.gov/publications/revealing-active-mars-hirise-digital-terrain-models
-
-## 7. Nicht verwenden
-
-- PDF-Kopien von Büchern ohne Erlaubnis des Verlags (in den Vault-Notizen verlinkt: ufpr.br, ustc.edu.cn)
-
-## Daten und Bilder der Vortragsanimationen
+## Animationen
 
 - JPL Solar System Dynamics: Approximate Positions of the Planets (Bahnelemente 1800 bis 2050). https://ssd.jpl.nasa.gov/planets/approx_pos.html
 - NASA Earth Observatory: Blue Marble Next Generation, August 2004. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
@@ -198,3 +108,21 @@ Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden
 - Coulter, R. C. (1992): Implementation of the Pure Pursuit Path Tracking Algorithm. CMU-RI-TR-92-01, Carnegie Mellon University. https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm
 - LuemmelBot, CAD-Modell der Variante W-Seminar. https://github.com/DBG-Robots/LuemmelBot/releases
 - LiDAR-Sim, SLAM zum Ausprobieren im Browser. https://dbg-robotik.gym-oberasbach.de/ausprobieren/demo/?id=lidar-sim
+
+## Software
+
+- Generator: NumPy, SciPy, Pillow, pytest, matplotlib, rasterio
+- Web: three.js (MIT), Leaflet (BSD-2-Clause), Pyodide (MPL-2.0)
+- Simulation: ROS 2 Jazzy, Gazebo Harmonic, RTAB-Map, RViz
+- Test der Oberfläche: Playwright, Google Chrome
+- Roboter: https://github.com/EduArt-Robotik/edu_drive_ros2
+
+## Hardware
+
+- Livox Mid-360 / Mid-360S: Handbuch und Modelle des Herstellers, Auskunft des Livox-Supports (Dezember 2026)
+- EduArt Sensorring: https://eduart-robotik.github.io/edu_lib_sensorring/ und https://eduart-robotik.com/de/products/sensorring-vision360.html
+
+## Eigene Software
+
+- Ortner, M. (2026): Mars Terrain Generator, Version 0.6.0. https://github.com/Merlin2LmmL/mars-terrain-generator
+- Ortner, M.: LiDAR-Sim. Quelltext https://github.com/Merlin2LmmL/Robotics-Minigames
