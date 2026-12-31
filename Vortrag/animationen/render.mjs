@@ -10,12 +10,12 @@ const [name, ...stills] = process.argv.slice(2);
 const dir = resolve(import.meta.dirname, name);
 const fps = 60;
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files', '--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', e => { console.error(e); process.exit(1); });
 page.on('console', m => m.type() === 'error' && console.error(m.text()));
 await page.goto(`file://${dir}/szene.html`);
-await page.waitForFunction(() => window.draw, null, { timeout: 120000 });
+await page.waitForFunction(() => window.draw, null, { timeout: 300000 });
 await page.evaluate(() => window.ready);
 
 const frame = async t => Buffer.from((await page.evaluate(t => {
@@ -33,7 +33,7 @@ if (stills.length) {
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-x264-params', 'aq-mode=3',
     '-movflags', '+faststart', `${dir}/${name}.mp4`],
     { stdio: ['pipe', 'inherit', 'inherit'] });
-  for (let i = 0; i < duration * fps; i++) {
+  for (let i = 0; i < Math.round(duration * fps); i++) {
     if (!ffmpeg.stdin.write(await frame(i / fps))) await once(ffmpeg.stdin, 'drain');
   }
   ffmpeg.stdin.end();

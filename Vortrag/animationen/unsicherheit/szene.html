@@ -219,6 +219,37 @@ const materials = Object.fromEntries(Object.entries(LOOK).map(([k, [color, rough
 const rover = new THREE.Group(), wheels = [];
 const model = new DOMParser().parseFromString(await (await fetch('rover/model.sdf')).text(), 'text/xml');
 const loader = new STLLoader();
+
+// toCreasedNormals takes minutes for the rover's million triangles
+function crease(geometry, angle) {
+  const p = geometry.attributes.position.array, corners = p.length / 3, limit = Math.cos(angle);
+  const bits = new Int32Array(p.buffer, p.byteOffset, p.length);
+  const face = new Float32Array(p.length / 3), normals = new Float32Array(p.length);
+  const mask = 2 ** Math.ceil(Math.log2(corners)) - 1;
+  const head = new Int32Array(mask + 1).fill(-1), next = new Int32Array(corners), slot = new Int32Array(corners);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < corners; i++) {
+    if (i % 3 === 0) {
+      a.fromArray(p, 3 * i); b.fromArray(p, 3 * i + 3).sub(a); c.fromArray(p, 3 * i + 6).sub(a);
+      b.cross(c).normalize().toArray(face, i);
+    }
+    let h = Math.imul(bits[3 * i], 73856093) ^ Math.imul(bits[3 * i + 1], 19349663) ^ Math.imul(bits[3 * i + 2], 83492791);
+    h = (h ^ h >>> 15) & mask;
+    slot[i] = h; next[i] = head[h]; head[h] = i;
+  }
+  for (let i = 0; i < corners; i++) {
+    const f = i - i % 3;
+    a.set(0, 0, 0);
+    for (let j = head[slot[i]]; j >= 0; j = next[j]) {
+      if (bits[3 * j] !== bits[3 * i] || bits[3 * j + 1] !== bits[3 * i + 1] || bits[3 * j + 2] !== bits[3 * i + 2]) continue;
+      const g = j - j % 3;
+      if (face[f] * face[g] + face[f + 1] * face[g + 1] + face[f + 2] * face[g + 2] > limit) a.add(b.fromArray(face, g));
+    }
+    a.normalize().toArray(normals, 3 * i);
+  }
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return geometry;
+}
 await Promise.all([...model.querySelectorAll('link')].map(async link => {
   const group = new THREE.Group();
   const at = [...link.children].find(c => c.tagName === 'pose');
@@ -227,7 +258,7 @@ await Promise.all([...model.querySelectorAll('link')].map(async link => {
   rover.add(group);
   await Promise.all([...link.querySelectorAll('visual')].map(async visual => {
     const file = visual.querySelector('uri').textContent.split('/').pop();
-    const mesh = new THREE.Mesh(toCreasedNormals(await loader.loadAsync('rover/meshes/' + file), 0.6), materials[file.match(/_([a-z]+)\.stl$/)[1]]);
+    const mesh = new THREE.Mesh(crease(await loader.loadAsync('rover/meshes/' + file), 0.6), materials[file.match(/_([a-z]+)\.stl$/)[1]]);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }));
@@ -408,7 +439,7 @@ window.draw = t => {
   if (fade > 0) {
     // the loop starts over: through black to the first picture, only the key stays
     if (fade > 0.5) frame(0);
-    ctx.globalAlpha = 1 - Math.abs(2 * ease(fade) - 1);
+    ctx.globalAlpha = Math.max(0, 1 - Math.abs(2 * ease(fade) - 1));
     ctx.fillStyle = BLACK;
     ctx.fillRect(0, 0, 1310, 1080);
     ctx.fillRect(1310, 0, 610, 720);
