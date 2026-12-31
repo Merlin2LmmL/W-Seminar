@@ -15,6 +15,7 @@ Bewerbungsseminar 19.04.2027, Rhetorikseminar 28.06.2027.
 | [quellen.md](quellen.md) | Alle bisher benutzten und gesichteten Quellen |
 | [Vortrag/](Vortrag/gliederung.md) | Themenvorstellung: Gliederung und Animationen |
 | [Vortrag/animationen/erde-mars/](Vortrag/animationen/erde-mars/README.md) | Animation zur Signallaufzeit, Rechnung und Quellen |
+| [Vortrag/animationen/unsicherheit/](Vortrag/animationen/unsicherheit/README.md) | Animation zur geschätzten Position und ihrer Unsicherheit, Rechnung und Quellen |
 | mars-terrain-generator/ | Terrain-Generator (Git-Repository) |
 
 Stand: 27.12.2026. Ursprungsnotizen: `~/Documents/Obsidian Vault/School/12/W-Seminar/`.

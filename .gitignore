@@ -2,3 +2,5 @@ mars-terrain-generator/
 node_modules/
 still-*.png
 texturen/
+Vortrag/animationen/unsicherheit/rover/
+__pycache__/

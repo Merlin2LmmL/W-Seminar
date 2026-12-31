@@ -1,7 +1,11 @@
 {
   "private": true,
   "type": "module",
+  "scripts": {
+    "unsicherheit": "python3 unsicherheit/rover.py && python3 unsicherheit/rechnung.py && node render.mjs unsicherheit"
+  },
   "devDependencies": {
-    "playwright-core": "^1.50.0"
+    "playwright-core": "^1.50.0",
+    "three": "^0.187.0"
   }
 }

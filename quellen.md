@@ -195,3 +195,5 @@ Adressen, die bei der Recherche aufgerufen oder als Suchtreffer angezeigt wurden
 - Archinal et al.: Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2009. https://doi.org/10.1007/s10569-010-9320-4
 - NASA: What's Mars Solar Conjunction, and Why Does It Matter? https://www.nasa.gov/solar-system/whats-mars-solar-conjunction-and-why-does-it-matter/
 - NASA Scientific Visualization Studio: 2016 Mars Opposition. https://svs.gsfc.nasa.gov/4465/
+- Coulter, R. C. (1992): Implementation of the Pure Pursuit Path Tracking Algorithm. CMU-RI-TR-92-01, Carnegie Mellon University. https://publications.ri.cmu.edu/implementation-of-the-pure-pursuit-path-tracking-algorithm
+- LuemmelBot, CAD-Modell der Variante W-Seminar. https://github.com/DBG-Robots/LuemmelBot/releases

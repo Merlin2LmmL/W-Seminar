@@ -13,7 +13,9 @@ const fps = 60;
 const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', e => { console.error(e); process.exit(1); });
+page.on('console', m => m.type() === 'error' && console.error(m.text()));
 await page.goto(`file://${dir}/szene.html`);
+await page.waitForFunction(() => window.draw, null, { timeout: 120000 });
 await page.evaluate(() => window.ready);
 
 const frame = async t => Buffer.from((await page.evaluate(t => {
